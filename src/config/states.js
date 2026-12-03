@@ -5,6 +5,7 @@
  * - `name`    is the canonical display name (also the key in our `byState` shape).
  * - `slug`    matches the JHU Homeschool Hub URL convention (lowercase, hyphens).
  * - `fips`    matches the GEOID/FIPS code on the us-atlas TopoJSON features.
+ * - `shortName` (optional) is a shorter label for tight table rows.
  *
  * Covers all 50 states plus DC. Sorted alphabetically by postal for readability.
  */
@@ -17,7 +18,7 @@ export const STATES = [
   { postal: 'CA', name: 'California',           slug: 'california',           fips: '06' },
   { postal: 'CO', name: 'Colorado',             slug: 'colorado',             fips: '08' },
   { postal: 'CT', name: 'Connecticut',          slug: 'connecticut',          fips: '09' },
-  { postal: 'DC', name: 'District of Columbia', slug: 'district-of-columbia', fips: '11' },
+  { postal: 'DC', name: 'District of Columbia', shortName: 'D.C.', slug: 'district-of-columbia', fips: '11' },
   { postal: 'DE', name: 'Delaware',             slug: 'delaware',             fips: '10' },
   { postal: 'FL', name: 'Florida',              slug: 'florida',              fips: '12' },
   { postal: 'GA', name: 'Georgia',              slug: 'georgia',              fips: '13' },

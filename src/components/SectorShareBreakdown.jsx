@@ -45,12 +45,7 @@ import {
   schoolYearLabel,
 } from "../config/theme.js";
 import { CARD_EYEBROW_CLASS, useCardCompact } from "./SummaryCard.jsx";
-
-// Shares print to one decimal: homeschool is often under 5%, where a whole
-// number would hide real differences between states.
-function formatShare(value) {
-  return `${value.toFixed(1)}%`;
-}
+import { formatShare } from "../lib/format.js";
 
 // Opacity for a bar segment given the highlighted sector: full when nothing is
 // highlighted or when it's the highlighted sector, lightly dimmed otherwise.

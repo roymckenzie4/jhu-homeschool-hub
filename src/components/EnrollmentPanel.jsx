@@ -117,12 +117,14 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
     setPinnedState((prev) => (prev === name ? null : name));
 
   // Rows for the comparison card: each selected state with its active-year
-  // count. Only read when 2+ are selected, but recomputes with the year.
+  // count and its fixed-year homeschool share (null if no sector data). Only
+  // read when 2+ are selected, but recomputes with the year.
   const comparisonRows = useMemo(
     () =>
       selectedStates.map((name) => ({
         name,
         value: byState[name]?.[activeYear] ?? null,
+        homeschoolShare: sectorShareFor(name)?.homeschool ?? null,
       })),
     [selectedStates, activeYear],
   );
@@ -230,6 +232,7 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
           <EnrollmentComparisonCard
             rows={comparisonRows}
             year={activeYear}
+            shareYear={sectorShareYear}
             colorForState={colorForState}
             onFocus={focusState}
             onClear={clearAll}

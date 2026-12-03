@@ -15,6 +15,15 @@ export function formatNumber(value) {
 }
 
 /**
+ * Render a sector share (0–100) to one decimal: "2.9%". Homeschool shares are
+ * often under 5%, where a whole number would hide real differences between
+ * states.
+ */
+export function formatShare(value) {
+  return `${value.toFixed(1)}%`;
+}
+
+/**
  * Render a YoY percentage as a signed string: "+6.8%", "-3.2%", "0.0%".
  * Returns "—" when no comparison is possible (null input). One decimal place
  * matches the precision shown in the mockup.
