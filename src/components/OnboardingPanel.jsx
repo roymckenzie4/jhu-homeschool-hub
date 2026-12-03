@@ -11,6 +11,11 @@
  * and it lives in the data zone (already a reserved height) so it costs no extra
  * frame height and vanishes on first selection. All wording here is placeholder
  * pending JHU's own copy.
+ *
+ * Optional `suggestions` (Enrollment only) add a "Start with" row under the
+ * About text: a few states to click into, each selecting that state via
+ * `onSuggest`. An entry point for exploring, not a ranking: the national
+ * card carries no leaderboard. `suggestionsLabel` says what picked them.
  */
 
 // Name of the searchable add-state control in the chip row, styled to match how
@@ -41,7 +46,11 @@ const STEPS = [
   },
 ];
 
-export default function OnboardingPanel() {
+export default function OnboardingPanel({
+  suggestions = [],
+  suggestionsLabel,
+  onSuggest,
+}) {
   return (
     <div className="flex h-full min-h-full flex-col justify-center gap-6 py-2 lg:flex-row lg:items-stretch lg:gap-10">
       {/* Context — reads first (left on lg, top on mobile). */}
@@ -55,6 +64,28 @@ export default function OnboardingPanel() {
           homeschooling differently, and many don&rsquo;t report at all. This
           tool gathers the available state-by-state picture into one place.
         </p>
+        {suggestions.length > 0 && (
+          // Spacing alone sets the names apart. The names stay together, so a
+          // narrow column breaks between the label and the names, never
+          // leaving one name on a line of its own.
+          <p className="mt-4 flex flex-wrap items-baseline gap-x-3 font-sans text-xs leading-relaxed text-sable/70">
+            <span>{suggestionsLabel}</span>
+            <span className="flex gap-x-3">
+              {suggestions.map((name) => (
+                // Heritage blue like the app's other links; no arrow, to keep
+                // the row on one line beside a descriptive label.
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => onSuggest(name)}
+                  className="whitespace-nowrap font-medium text-heritage underline-offset-4 hover:underline"
+                >
+                  {name}
+                </button>
+              ))}
+            </span>
+          </p>
+        )}
       </div>
 
       {/* Divider — vertical rule on lg, horizontal on mobile. */}

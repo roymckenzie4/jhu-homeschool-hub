@@ -27,7 +27,7 @@ import {
   sectorShareNational,
   sectorShareStateCount,
 } from "../data/sectorShareLoader.js";
-import { deriveByYear } from "../data/derive.js";
+import { deriveByYear, topStatesForYear } from "../data/derive.js";
 import {
   ENROLLMENT_TABLE_HEIGHT,
   DATA_ZONE_MIN_HEIGHT,
@@ -57,9 +57,18 @@ import DownloadPngButton from "./DownloadPngButton.jsx";
 // Regulation view's Homeschooled column). byYear aggregates are derived here.
 const byYear = deriveByYear(byState);
 
+// Number of "Start with" states suggested in the onboarding panel.
+const SUGGESTED_STATES_COUNT = 3;
+
 export default function EnrollmentPanel({ activeYear, onExploreState }) {
-  const { selectedStates, focusedState, clearAll, focusState, clearFocus } =
-    useSelection();
+  const {
+    selectedStates,
+    focusedState,
+    toggleState,
+    clearAll,
+    focusState,
+    clearFocus,
+  } = useSelection();
   const count = selectedStates.length;
 
   // The state whose single detail is shown: the drill-in target when comparing,
@@ -115,6 +124,15 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
   const highlighted = selectedStates.includes(rawHighlight) ? rawHighlight : null;
   const togglePin = (name) =>
     setPinnedState((prev) => (prev === name ? null : name));
+
+  // Onboarding suggestions: the highest reported counts for the active year.
+  const suggestedStates = useMemo(
+    () =>
+      topStatesForYear(byState, activeYear, SUGGESTED_STATES_COUNT).map(
+        (s) => s.name,
+      ),
+    [activeYear],
+  );
 
   // Rows for the comparison card: each selected state with its active-year
   // count and its fixed-year homeschool share (null if no sector data). Only
@@ -247,7 +265,11 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
           states) shows same-height placeholders so the row never collapses. */}
       <div className={DATA_SLOT_CLASS} style={{ minHeight: DATA_ZONE_MIN_HEIGHT }}>
         {count === 0 ? (
-          <OnboardingPanel />
+          <OnboardingPanel
+            suggestions={suggestedStates}
+            suggestionsLabel={`Highest homeschool enrollment, ${schoolYearLabel(activeYear)}:`}
+            onSuggest={toggleState}
+          />
         ) : (
         <div className={TWO_COLUMN_GRID_CLASS}>
           <div>
