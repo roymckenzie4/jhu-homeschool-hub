@@ -41,6 +41,7 @@ export const GEO_FILE_BY_STATE = {
   WI: "wi-districts.json",
   ME: "me-districts.json",
   MS: "ms-districts.json",
+  KY: "ky-districts.json",
 };
 
 // Postal codes State Explorer covers at all — the cross-link check (and

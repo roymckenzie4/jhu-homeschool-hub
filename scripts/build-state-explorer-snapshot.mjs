@@ -40,7 +40,7 @@ import { STATES } from "../src/config/states.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SOURCE_PATH = resolve(
   HERE,
-  "../../notes/2026-11-10-combined-state-data-from-jhu-live.xlsx",
+  "../../notes/2026-12-03-combined-state-data-from-jhu-live.xlsx",
 );
 export const OUT_PATH = resolve(HERE, "../src/data/state-explorer-snapshot.json");
 const GEO_DIR = resolve(HERE, "../public/state-explorer-geo");
@@ -637,6 +637,21 @@ const MS_SPECIAL_CASES = {
   Houston: "Chickasaw County",
 };
 
+// Kentucky, added 2026-12-03. Every other raw name matches generically. These
+// four city/county pairs share a base name, so both sides collapse to the same
+// key once "county"/"independent" are stripped and the mapper skips them.
+// Same shape as MS's Jackson/Newton/Union pairs. Mapped exactly.
+const KY_SPECIAL_CASES = {
+  "Fulton County": "Fulton County School District",
+  "Fulton Independent": "Fulton Independent School District",
+  "Harlan County": "Harlan County School District",
+  "Harlan Independent": "Harlan Independent School District",
+  "Jackson County": "Jackson County School District",
+  "Jackson Independent": "Jackson Independent School District",
+  "Russell County": "Russell County School District",
+  "Russell Independent": "Russell Independent School District",
+};
+
 // Builds a name -> geo-name map, skipping (not overwriting) any key two
 // DIFFERENT real names both reduce to — e.g. TN's "Franklin County School
 // District" and "Franklin Special School District" both normalize to
@@ -1085,6 +1100,25 @@ export const MAP_MATCHED = {
       "Smilow Prep (Charter)",
       "Lumberton",
     ]),
+  },
+  // District-level counts only, no subgroups, 2020 on (Genny added it to the
+  // workbook 2026-12). 171 districts: 120 county + 51 independent. No
+  // statewide rollup row, so the headline falls back to the district sum,
+  // which matches the Enrollment tab's KY figures exactly. Boundary file is
+  // TIGER2024 UNSD + ELSD (FIPS 21); the ELSD file holds the four K-8
+  // independents (Anchorage, East Bernstadt, Science Hill, Southgate). SCSD
+  // is left out: its four features are the parent counties' high-school
+  // zones over those same K-8 areas, so they'd stack on top of the ELSD
+  // polygons (TN's enclave shape, minus the need to merge). Also filtered:
+  // "School District Not Defined" and the Fort Campbell/Fort Knox
+  // Department of Defense schools, which KDE doesn't report. Simplified to
+  // 5% rather than 8% to keep the river-heavy borders near the other
+  // district files' size.
+  KY: {
+    nameField: "district ",
+    geoUnit: "district",
+    geoPath: districtGeoPath("ky"),
+    _preprocess: (raw) => KY_SPECIAL_CASES[raw] ?? raw,
   },
 };
 for (const [code, cfg] of Object.entries(MAP_MATCHED)) {
