@@ -118,15 +118,24 @@ This needs the `SHEETS_API_KEY` repository secret (already configured).
 | State Explorer | JHU's "Combined State Data" `.xlsx` in Google Drive, tab `raw data` | `src/data/state-explorer-snapshot.json` | `scripts/fetch-state-explorer-snapshot.mjs` |
 
 All three scripts share `scripts/lib/sheets.mjs` (the fetch plumbing, the API key,
-and the "don't overwrite a good snapshot with a bad fetch" safety check). To
-refresh a snapshot by hand, put the API key in `.env.local` (see
-`.env.local` — gitignored, never committed) and run:
+and the "don't overwrite a good snapshot with a bad fetch" safety check).
+
+**The live site's fresh data is not committed back to the repo.** The deploy
+fetches into its own temporary build and discards the files afterward, so the
+snapshot files in git (and therefore a local `npm run dev`) only change when
+someone refreshes and commits them. `git pull` won't bring the live data down.
+To bring a local copy up to date, put the API key in `.env.local` (gitignored,
+never committed) and run:
 
 ```bash
-node --env-file=.env.local scripts/fetch-enrollment-snapshot.mjs
-node --env-file=.env.local scripts/fetch-policy-snapshot.mjs
-node --env-file=.env.local scripts/fetch-state-explorer-snapshot.mjs
+npm run refresh-data
 ```
+
+This runs all three fetch scripts in turn (each one also runs on its own, e.g.
+`node --env-file=.env.local scripts/fetch-enrollment-snapshot.mjs`). A failure
+in one doesn't stop the others, and a failed fetch leaves that snapshot as it
+was. Committing the refreshed files is optional; the live site doesn't depend
+on them.
 
 **To update the bundled CSV fallback** (only matters if the live source is
 ever unreachable for an extended time): replace

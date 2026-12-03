@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-07T16:34:13.666Z",
+  "generatedAt": "2026-12-03T18:44:54.216Z",
   "byState": {
     "Alabama": {
       "total": 4,
@@ -1706,7 +1706,7 @@
           "url": "https://revisor.mo.gov/main/OneSection.aspx?section=167.790&bid=57177&hl="
         },
         "courseAccess": {
-          "value": "Yes",
+          "value": "Maybe",
           "url": "https://revisor.mo.gov/main/OneSection.aspx?section=167.031&bid=54626&hl="
         },
         "extracurricularAccess": {
@@ -1928,19 +1928,19 @@
       }
     },
     "New Hampshire": {
-      "total": 7,
-      "level": "High",
+      "total": 2,
+      "level": "Low",
       "regulations": {
         "Only 1 HS Option": {
           "value": true,
           "source": "https://www.education.nh.gov/pathways-education/home-education"
         },
         "Parent Notice": {
-          "value": true,
-          "source": "https://law.justia.com/codes/new-hampshire/title-xv/chapter-193-a/section-193-a-5/"
+          "value": false,
+          "source": "https://www.education.nh.gov/sites/g/files/ehbemt326/files/inline-documents/2026/home-education-ta-hb-1268_0.pdf"
         },
         "State Collects Data": {
-          "value": true,
+          "value": false,
           "source": "https://education.jhu.edu/edpolicy/policy-research-initiatives/homeschool-hub/states/new-hampshire/"
         },
         "Min Educator Reqs": {
@@ -1956,20 +1956,20 @@
           "source": "https://law.justia.com/codes/new-hampshire/title-xv/chapter-193-a/section-193-a-4/"
         },
         "Maintain Records": {
-          "value": true,
-          "source": "https://law.justia.com/codes/new-hampshire/title-xv/chapter-193-a/section-193-a-6/"
+          "value": false,
+          "source": "https://www.education.nh.gov/sites/g/files/ehbemt326/files/inline-documents/2026/home-education-ta-hb-1268_0.pdf"
         },
         "Assessment Required": {
-          "value": true,
-          "source": "https://law.justia.com/codes/new-hampshire/title-xv/chapter-193-a/section-193-a-6/"
+          "value": false,
+          "source": "https://www.education.nh.gov/sites/g/files/ehbemt326/files/inline-documents/2026/home-education-ta-hb-1268_0.pdf"
         },
         "Annual Testing": {
-          "value": true,
-          "source": "https://law.justia.com/codes/new-hampshire/title-xv/chapter-193-a/section-193-a-6/"
+          "value": false,
+          "source": "https://docs.google.com/spreadsheets/d/1A_FkMY7CQlIns2DP7RsTtmtiOKkyfPYSwKlzzusyrkI/edit?gid=1849991455#gid=1849991455"
         },
         "Required Submission": {
           "value": false,
-          "source": "https://law.justia.com/codes/new-hampshire/title-xv/chapter-193-a/section-193-a-6/"
+          "source": "https://docs.google.com/spreadsheets/d/1A_FkMY7CQlIns2DP7RsTtmtiOKkyfPYSwKlzzusyrkI/edit?gid=1849991455#gid=1849991455"
         }
       },
       "legislation": {

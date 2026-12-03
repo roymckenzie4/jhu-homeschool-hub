@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "audit:contrast": "node scripts/audit-contrast.mjs",
-    "audit:a11y": "pa11y-ci"
+    "audit:a11y": "pa11y-ci",
+    "refresh-data": "node --env-file=.env.local scripts/fetch-enrollment-snapshot.mjs; node --env-file=.env.local scripts/fetch-policy-snapshot.mjs; node --env-file=.env.local scripts/fetch-state-explorer-snapshot.mjs"
   },
   "dependencies": {
     "@radix-ui/react-popover": "^1.1.17",
