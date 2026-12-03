@@ -8,11 +8,17 @@
  * paddings; retune the rhythm here and every card follows.
  *
  * SummaryCard owns the outer frame (border + heritage left bar + padding + the
- * shared selection transition). The CARD_* class constants are applied by each
+ * shared selection transition) and measures it for compact mode
+ * (useCardCompact). The CARD_* class constants are applied by each
  * card to its own heading / hr / eyebrow / list / caveat so those match too.
  */
 
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { TRANSITION_MS, HOMESCHOOL_HUB_BASE } from "../config/theme.js";
+import {
+  CARD_COMPACT_BELOW_HEIGHT,
+  TWO_COLUMN_MEDIA_QUERY,
+} from "../config/layout.js";
 
 // Section heading — state name / "Comparing N states" / "State regulation".
 export const CARD_HEADING_CLASS = "font-sans text-lg font-semibold text-sable";
@@ -21,6 +27,41 @@ export const CARD_HEADING_CLASS = "font-sans text-lg font-semibold text-sable";
 // (my-3) so the tallest card — Regulation single-state, with two eyebrow+list
 // blocks — still fits under the map height; row spacing carries the breathing.
 export const CARD_DIVIDER_CLASS = "my-3 border-t border-sable/15";
+
+// Compact-mode divider: same rule, less space around it.
+export const CARD_DIVIDER_COMPACT_CLASS = "my-2 border-t border-sable/15";
+
+// Whether the enclosing card is short enough for compact mode (see
+// CARD_COMPACT_BELOW_HEIGHT). Cards and their children opt in by reading it;
+// anything that ignores it renders as usual.
+const CardCompactContext = createContext(false);
+export function useCardCompact() {
+  return useContext(CardCompactContext);
+}
+
+// Tracks the frame's height against CARD_COMPACT_BELOW_HEIGHT, in the
+// two-column layout only (see TWO_COLUMN_MEDIA_QUERY for why).
+function useCompactFrame(frameRef) {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return undefined;
+    const twoColumn = window.matchMedia(TWO_COLUMN_MEDIA_QUERY);
+    const update = () =>
+      setCompact(
+        twoColumn.matches && frame.clientHeight < CARD_COMPACT_BELOW_HEIGHT,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(frame);
+    twoColumn.addEventListener("change", update);
+    return () => {
+      observer.disconnect();
+      twoColumn.removeEventListener("change", update);
+    };
+  }, [frameRef]);
+  return compact;
+}
 
 // Small uppercase label over a list (e.g. "State policy context", "Regulations").
 export const CARD_EYEBROW_CLASS =
@@ -43,15 +84,20 @@ const FRAME_CLASS =
 // shared by StateDetailCard and RegulationCard's Detail. Each caller wraps it
 // in its own bottom-of-card container, since that markup differs slightly
 // between the two.
-export function ReadMoreLink({ stateName, slug }) {
+//
+// `short` drops the state name from the visible text ("Read more →") for
+// compact cards, where the name is already the card's heading; the accessible
+// name keeps it, so the link still makes sense out of context.
+export function ReadMoreLink({ stateName, slug, short = false }) {
   return (
     <a
       href={`${HOMESCHOOL_HUB_BASE}/${slug}/`}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={short ? `Read more about ${stateName}` : undefined}
       className="block font-sans text-xs font-medium text-heritage underline-offset-4 hover:underline"
     >
-      Read more about {stateName} →
+      {short ? "Read more →" : `Read more about ${stateName} →`}
     </a>
   );
 }
@@ -91,13 +137,20 @@ export function ClearLink({ onClick }) {
   );
 }
 
+// `children` may be a function of `compact`, for cards that need the flag at
+// their own level (the context only reaches components rendered inside).
 export default function SummaryCard({ children }) {
+  const frameRef = useRef(null);
+  const compact = useCompactFrame(frameRef);
   return (
     <aside
+      ref={frameRef}
       className={FRAME_CLASS}
       style={{ transitionDuration: `${TRANSITION_MS}ms` }}
     >
-      {children}
+      <CardCompactContext.Provider value={compact}>
+        {typeof children === "function" ? children(compact) : children}
+      </CardCompactContext.Provider>
     </aside>
   );
 }

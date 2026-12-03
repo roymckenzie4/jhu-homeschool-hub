@@ -113,3 +113,22 @@ export const DATA_ZONE_MIN_HEIGHT = ENROLLMENT_TABLE_HEIGHT + 28;
 // constant reserves that space up front so [heading + table + caveat]
 // together land on DATA_ZONE_MIN_HEIGHT exactly, same as Enrollment's zone.
 export const REGULATION_TABLE_HEIGHT = ENROLLMENT_TABLE_HEIGHT - 23;
+
+// Summary-card compact mode. The card beside the map is pinned to the map's
+// height, which shrinks with the window while text doesn't, so below this
+// card height the cards that support it switch to a compact layout (tighter
+// spacing, shorter link text, the sector snapshot without its standalone
+// stat) instead of scrolling internally. Keyed to the card's measured height,
+// not the viewport, so every state gets the same layout at a given width.
+//
+// 400 sits just under the card's full-width height (404px at the 1200px max
+// layout): the full layout fits only there. Measured 2026-12-03, overflow in
+// the full layout was 41px at a 1100px window (long state names wrap the
+// links row) and 67px at 1024px, the narrowest two-column width.
+export const CARD_COMPACT_BELOW_HEIGHT = 400;
+
+// The two-column (lg) layout, where the card's height is fixed by the map.
+// Compact mode only applies here: in the single-column layout the card sizes
+// to its content, so a height-keyed switch would feed back on itself.
+// Matches Tailwind's lg breakpoint.
+export const TWO_COLUMN_MEDIA_QUERY = "(min-width: 64rem)";

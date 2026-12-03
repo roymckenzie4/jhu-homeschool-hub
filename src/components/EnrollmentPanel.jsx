@@ -21,6 +21,7 @@ import {
   enrollmentByState as byState,
   enrollmentYears as years,
 } from "../data/enrollmentLoader.js";
+import { sectorShareFor, sectorShareYear } from "../data/sectorShareLoader.js";
 import { deriveByYear, topStatesForYear } from "../data/derive.js";
 import {
   ENROLLMENT_TABLE_HEIGHT,
@@ -224,6 +225,8 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
             backLabel={focusedState ? "Back to comparison" : "Back to national overview"}
             onBack={focusedState ? clearFocus : clearAll}
             onExploreState={onExploreState}
+            sectorShares={sectorShareFor(detailState)}
+            sectorYear={sectorShareYear}
           />
         ) : (
           <EnrollmentComparisonCard

@@ -82,6 +82,20 @@ export const COMPARISON_SERIES_COLORS = [
   "#68ACE5", // spirit blue
 ];
 
+/**
+ * Segment colors for the sector-share bar (share of K–12 students by sector).
+ * Homeschool — the hub's subject — carries the one brand color; the other three
+ * sectors step down a warm-gray (sable-tinted) ramp so they read as context.
+ * Every segment's name and value are printed in the legend beside the bar, so
+ * identity never rests on color alone.
+ */
+export const SECTOR_SHARE_COLORS = {
+  homeschool: "#002D72", // heritage
+  charter: "#4F463E",
+  private: "#80786F",
+  public: "#B0A9A3", // lightest step still clears 2:1 against white
+};
+
 /** Line color for the Nth selected state in the comparison (wraps if needed). */
 export function comparisonColor(index) {
   return COMPARISON_SERIES_COLORS[index % COMPARISON_SERIES_COLORS.length];
@@ -141,6 +155,15 @@ export function labelColorForFill(fill) {
 
 // Standard transition for selection/fill changes.
 export const TRANSITION_MS = 200;
+
+// Hover highlight fade (sector-share bar + legend). Shorter than TRANSITION_MS:
+// it tracks the pointer across adjacent items, where 200ms lags behind.
+export const HIGHLIGHT_TRANSITION_MS = 80;
+
+// Opacity of the non-highlighted sector-share segments on hover. Light, unlike
+// the map's REGION_DIM_OPACITY: the faded segments still have to match their
+// legend swatches, so the highlight reinforces rather than recolors.
+export const SECTOR_DIM_OPACITY = 0.82;
 
 // Choropleth stroke weights, shared by the national map and State Explorer's
 // county/district map. A selected shape is framed by a single crisp dark
