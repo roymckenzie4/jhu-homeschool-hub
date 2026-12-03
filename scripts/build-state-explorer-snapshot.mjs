@@ -1726,6 +1726,31 @@ export function readRawRows(buf) {
   });
 }
 
+// Flags any state with rows in the workbook but no MAP_MATCHED/LIST_ONLY
+// entry. Those rows are otherwise dropped without a trace, which is how
+// Kentucky sat in the workbook unnoticed for a week+ (2026-12). A warning,
+// not an error: the configured states' snapshot is still good to write. In
+// GitHub Actions the "::warning::" prefix surfaces it on the run's summary
+// page, not just buried in the step log.
+function warnUnconfiguredStates(rows) {
+  const configured = new Set([...Object.keys(MAP_MATCHED), ...Object.keys(LIST_ONLY)]);
+  const unconfigured = new Map(); // code -> row count
+  for (const row of rows) {
+    const code = typeof row.lstate === "string" ? row.lstate.trim() : null;
+    if (!code || configured.has(code)) continue;
+    unconfigured.set(code, (unconfigured.get(code) ?? 0) + 1);
+  }
+  if (unconfigured.size === 0) return;
+  const list = [...unconfigured].map(([code, n]) => `${code} (${n} rows)`).join(", ");
+  const prefix = process.env.GITHUB_ACTIONS ? "::warning::" : "WARNING: ";
+  console.log(
+    `${prefix}State Explorer workbook has rows for states not yet set up, so they're ` +
+      `left out: ${list}. Each needs a config entry in ` +
+      `scripts/build-state-explorer-snapshot.mjs, a boundary file, and an entry in ` +
+      `src/config/stateExplorerCoverage.js.`,
+  );
+}
+
 // Builds every MAP_MATCHED/LIST_ONLY state's entry from already-read raw
 // rows, with the shape guard against a truncated/malformed source. Shared by
 // the local manual-file CLI below and the live Drive-fetch script, so a
@@ -1740,6 +1765,7 @@ export function buildStates(rows) {
   for (const [code, cfg] of Object.entries(LIST_ONLY)) {
     states[code] = buildListOnly(rows, code, cfg);
   }
+  warnUnconfiguredStates(rows);
 
   // Shape guard: refuse to write a snapshot visibly smaller than the known-
   // good hand-entered baseline for the two states we've validated before

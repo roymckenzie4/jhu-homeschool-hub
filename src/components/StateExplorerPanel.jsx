@@ -706,6 +706,19 @@ function demoTitleLabel(key) {
   return label === label.toUpperCase() ? label : label.toLowerCase();
 }
 
+// What a demographics breakdown counts when the snapshot doesn't say otherwise.
+const DEFAULT_DEMO_UNITS = "Students";
+
+// PNG title for a demographics breakdown. Names the counted unit when it isn't
+// students (e.g. NC religiosity counts homeschools), so the title doesn't
+// claim "enrollment" for bars that aren't enrollment.
+function demoExportTitle(state, key) {
+  const units = state.demographicUnits?.[key] ?? DEFAULT_DEMO_UNITS;
+  const subject =
+    units === DEFAULT_DEMO_UNITS ? "homeschool enrollment" : units.toLowerCase();
+  return `${state.name} ${subject} by ${demoTitleLabel(key)}`;
+}
+
 // One demographic category's breakdown — a label/track/percent row per
 // group. Extracted so the live view and the off-screen PNG export render the
 // identical markup (same reasoning as reusing ComparisonTrend for both
@@ -1302,8 +1315,8 @@ export default function StateExplorerPanel({
         >
           <div ref={demoExportRef}>
             <ChartExportCard
-              title={`${state.name} homeschool enrollment by ${demoTitleLabel(activeDemo)}`}
-              subtitle={`${state.demographicUnits?.[activeDemo] ?? "Students"}, ${activeYear}`}
+              title={demoExportTitle(state, activeDemo)}
+              subtitle={`${state.demographicUnits?.[activeDemo] ?? DEFAULT_DEMO_UNITS}, ${activeYear}`}
               citation={stateExplorerCitation(state.name)}
             >
               <DemographicBars rows={demographicsForYear[activeDemo]} />
