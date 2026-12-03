@@ -6,7 +6,9 @@ Homeschool Hub team. One tool, three tabs:
 - **Enrollment** — a US choropleth shaded by reported homeschool enrollment,
   a year selector, a national overview, single-state detail (headline number,
   year-over-year change, national rank, full trend history), and side-by-side
-  comparison of up to six states (multi-line trend + year-by-year table).
+  comparison of up to six states (multi-line trend + year-by-year table). The
+  summary cards also show a fixed-year K–12 enrollment snapshot: how students
+  split across homeschool, charter, private, and traditional public schools.
 - **Regulation** — the same map recolored by how many of 10 tracked
   homeschool regulations each state enforces (Low/Medium/High), with the same
   single-state and up-to-six comparison modes, source-linked requirements, and
@@ -137,6 +139,36 @@ in one doesn't stop the others, and a failed fetch leaves that snapshot as it
 was. Committing the refreshed files is optional; the live site doesn't depend
 on them.
 
+**The K–12 enrollment snapshot is the exception: it is built by hand, not
+fetched.** The homeschool / charter / private / traditional public shares on
+the Enrollment summary cards (national, single-state, and the comparison
+card's "Share of K–12" column) come from JHU's cross-sector comparison
+workbook, which isn't in Drive yet. A local copy is turned into
+`src/data/sector-share-snapshot.json` with:
+
+```bash
+node scripts/build-sector-share-snapshot.mjs path/to/cross-sector.xlsx
+```
+
+Then commit the updated JSON. Things to know:
+
+- Only the `All States` tab is read. That tab doesn't say which school year
+  it covers, so the year is set by `SCHOOL_YEAR` at the top of the script.
+  **When JHU publishes a newer year, update `SCHOOL_YEAR` before rebuilding**,
+  or the cards will label the new shares with the old year.
+- The data covers one school year on purpose: it doesn't follow the year
+  selector, and every card labels it with its own year.
+- States missing from the tab show "Enrollment breakdown unavailable" (state
+  card) or "unavailable" (comparison card). There is no CSV fallback; if the
+  snapshot is missing or malformed, every state shows as unavailable rather
+  than the site breaking.
+- Like the fetch scripts, it refuses to overwrite a good snapshot if the tab
+  looks wrong (too few states, shares that don't add up to ~100%, state names
+  it doesn't recognize).
+- Once the workbook moves to Drive, this becomes a fetch script like the
+  others (see the comment at the top of the script) and joins
+  `npm run refresh-data` and the weekly refresh.
+
 **To update the bundled CSV fallback** (only matters if the live source is
 ever unreachable for an extended time): replace
 `homeschool-hub-state-summary-data.csv` (enrollment) or
@@ -219,10 +251,12 @@ is scattered through the component files:**
 | You want to change…                                  | Edit                                          |
 | ------------------------------------------------------ | ---------------------------------------------- |
 | A brand color, transition duration, or citation wording | `src/config/theme.js`                          |
-| A state's URL slug, full name, or postal abbreviation   | `src/config/states.js`                         |
+| A state's URL slug, full name, postal abbreviation, or short label (e.g. "D.C.") | `src/config/states.js` |
 | The list of tracked regulations or level thresholds     | `src/config/regulation.js`                     |
 | How many states can be compared at once                 | `COMPARE_CAP` in `src/config/selection.js`     |
-| Fixed layout heights (the WordPress iframe target)      | `src/config/layout.js`                         |
+| Fixed layout heights (the WordPress iframe target), or the card height below which summary cards switch to compact mode | `src/config/layout.js` |
+| K–12 enrollment snapshot sector labels and order        | `src/config/sectorShare.js` (colors in `src/config/theme.js`) |
+| How many "Highest in [year]" states the welcome panel suggests | `SUGGESTED_STATES_COUNT` in `src/components/EnrollmentPanel.jsx` |
 | Map color breaks (rounded quintiles, zero, label format) | `src/lib/colorScale.js`                       |
 | Whether a map's color scale spans all years or just one | `MAP_SCALE_MODE` in `src/config/theme.js`      |
 | How the enrollment CSV/workbook is parsed               | `src/data/parseCsv.js`                         |
