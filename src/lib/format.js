@@ -21,19 +21,40 @@ export function formatNumber(value) {
  */
 export function formatYoY(pct) {
   if (pct == null || !Number.isFinite(pct)) return '—';
-  const rounded = pct.toFixed(1);
-  if (pct > 0) return `+${rounded}%`;
+  const shown = roundYoY(pct);
+  if (shown === 0) return '0.0%';
+  const rounded = shown.toFixed(1);
+  if (shown > 0) return `+${rounded}%`;
   return `${rounded}%`;
+}
+
+// YoY at display precision (one decimal), so sign and tone follow the number
+// shown: +0.03% displays as a neutral "0.0%", not a green "+0.0%". Normalizes
+// -0 to 0.
+function roundYoY(pct) {
+  return Math.round(pct * 10) / 10 || 0;
+}
+
+/**
+ * True when a YoY change rounds to 0.0% at display precision. The detail card
+ * says "No change" for these rather than a bare "0.0%".
+ */
+export function isFlatYoY(pct) {
+  return pct != null && Number.isFinite(pct) && roundYoY(pct) === 0;
 }
 
 /**
  * Text color class for a YoY figure — shared by the detail card and the
  * enrollment table so the two never drift. An exact 0% change gets the same
  * muted treatment as "no data" (not brick): it's a flat trend, not a decline.
+ * "0%" means zero at display precision, so a change that rounds to 0.0% is
+ * muted too.
  */
 export function yoyToneClass(pct) {
-  if (pct == null || !Number.isFinite(pct) || pct === 0) return 'text-sable/70';
-  return pct > 0 ? 'text-growth' : 'text-brick';
+  if (pct == null || !Number.isFinite(pct)) return 'text-sable/70';
+  const shown = roundYoY(pct);
+  if (shown === 0) return 'text-sable/70';
+  return shown > 0 ? 'text-growth' : 'text-brick';
 }
 
 /**

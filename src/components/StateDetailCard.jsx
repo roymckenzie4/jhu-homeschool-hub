@@ -25,7 +25,7 @@
  */
 
 import { computeYoY } from '../data/derive.js';
-import { formatNumber, formatYoY, yoyToneClass, ordinal } from '../lib/format.js';
+import { formatNumber, formatYoY, isFlatYoY, yoyToneClass, ordinal } from '../lib/format.js';
 import { schoolYearLabel } from '../config/theme.js';
 import { BY_NAME } from '../config/states.js';
 import { STATE_EXPLORER_CODES } from '../config/stateExplorerCoverage.js';
@@ -104,7 +104,7 @@ export default function StateDetailCard({
               <p
                 className={`font-sans text-xl font-semibold ${yoyToneClass(yoy)}`}
               >
-                {formatYoY(yoy)}
+                {isFlatYoY(yoy) ? 'No change' : formatYoY(yoy)}
               </p>
               <p className="mt-1 font-sans text-[11px] text-sable/70">
                 since {schoolYearLabel(year - 1)}
