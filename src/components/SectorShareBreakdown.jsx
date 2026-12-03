@@ -27,6 +27,11 @@
  * legend's heritage-blue homeschool share still carries it), the bar thins,
  * and the legend rows tighten: less space, same information.
  *
+ * `note` is an optional small line under the heading, for methodology the
+ * reader needs before the shares (the national card's coverage line), so the
+ * year and population come first and the chart ends on the legend. `statCaption`
+ * overrides the stat's caption (the national card qualifies whose students).
+ *
  * A null `shares` keeps the heading and shows `noDataLabel` in a slot the same
  * height as the full section, so the section lines up across states.
  */
@@ -108,7 +113,13 @@ const PLACEHOLDER_SHARES = {
   public: 25,
 };
 
-export default function SectorShareBreakdown({ shares, year, noDataLabel }) {
+export default function SectorShareBreakdown({
+  shares,
+  year,
+  noDataLabel,
+  note,
+  statCaption = "of K–12 students were homeschooled",
+}) {
   // Sector under the pointer, shared by the bar and the legend.
   const [activeSector, setActiveSector] = useState(null);
   // Compact card: no standalone stat, a thinner bar, tighter legend rows.
@@ -126,7 +137,7 @@ export default function SectorShareBreakdown({ shares, year, noDataLabel }) {
             {formatShare(values.homeschool)}
           </span>
           <span className="font-sans text-[11px] text-sable/70">
-            of K–12 students were homeschooled
+            {statCaption}
           </span>
         </p>
       )}
@@ -185,6 +196,11 @@ export default function SectorShareBreakdown({ shares, year, noDataLabel }) {
       <p className={CARD_EYEBROW_CLASS}>
         {year != null && `${schoolYearLabel(year)} `}K–12 enrollment snapshot
       </p>
+      {note && (
+        <p className="mt-0.5 font-sans text-[10px] leading-snug text-sable/70">
+          {note}
+        </p>
+      )}
       {shares ? (
         body(shares)
       ) : (

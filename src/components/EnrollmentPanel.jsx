@@ -21,8 +21,13 @@ import {
   enrollmentByState as byState,
   enrollmentYears as years,
 } from "../data/enrollmentLoader.js";
-import { sectorShareFor, sectorShareYear } from "../data/sectorShareLoader.js";
-import { deriveByYear, topStatesForYear } from "../data/derive.js";
+import {
+  sectorShareFor,
+  sectorShareYear,
+  sectorShareNational,
+  sectorShareStateCount,
+} from "../data/sectorShareLoader.js";
+import { deriveByYear } from "../data/derive.js";
 import {
   ENROLLMENT_TABLE_HEIGHT,
   DATA_ZONE_MIN_HEIGHT,
@@ -51,9 +56,6 @@ import DownloadPngButton from "./DownloadPngButton.jsx";
 // Enrollment data comes shaped from the loader (parsed once, shared with the
 // Regulation view's Homeschooled column). byYear aggregates are derived here.
 const byYear = deriveByYear(byState);
-
-// Number of states in the national-overview leaderboard.
-const TOP_STATES_COUNT = 5;
 
 export default function EnrollmentPanel({ activeYear, onExploreState }) {
   const { selectedStates, focusedState, clearAll, focusState, clearFocus } =
@@ -139,13 +141,6 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
     [selectedStates],
   );
 
-  // National-overview leaderboard: the top reporting states for the active
-  // year. Only consumed when nothing is selected, but recomputes with the year.
-  const topStates = useMemo(
-    () => topStatesForYear(byState, activeYear, TOP_STATES_COUNT),
-    [activeYear],
-  );
-
   // Single-state detail drives both the table and the graph in the data zone.
   const showDetailData = detailState && hasHistory;
 
@@ -207,7 +202,10 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
             year={activeYear}
             reportingCount={yearStats.reportingCount}
             dcReported={byState["District of Columbia"]?.[activeYear] != null}
-            topStates={topStates}
+            sectorShares={sectorShareNational}
+            sectorYear={sectorShareYear}
+            sectorStateCount={sectorShareStateCount}
+            sectorIncludesDc={sectorShareFor("District of Columbia") != null}
           />
         ) : detailState ? (
           <StateDetailCard
