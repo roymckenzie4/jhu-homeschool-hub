@@ -135,8 +135,11 @@ export default function EnrollmentComparisonCard({
                           <span className={MISSING_CLASS}>not reported</span>
                         )}
                       </TableCell>
+                      {/* Same dark text as the counts: in this card blue
+                          is reserved for the state-name links, and there's
+                          no bar segment for blue to point back to. */}
                       <TableCell
-                        className={`whitespace-nowrap ${rowPad} pl-3 pr-0 text-right font-bold tabular-nums tracking-[0.03em] text-heritage`}
+                        className={`whitespace-nowrap ${rowPad} pl-3 pr-0 text-right font-bold tabular-nums tracking-[0.03em] text-sable`}
                       >
                         {row.homeschoolShare != null ? (
                           formatShare(row.homeschoolShare)
