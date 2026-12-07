@@ -99,6 +99,37 @@ Analytics 4, but ships with it off. To enable, set a `VITE_GA_ID` repository
 variable (Settings → Secrets and variables → Actions → Variables) to a GA4
 Measurement ID; leave it unset to track nothing. See `src/lib/analytics.js`.
 
+## Embedding in WordPress
+
+The tool is embedded in the WordPress page as an `<iframe>`. Its height changes
+with screen width, tab, and selection (about 940px on desktop, up to about
+1,650px on narrow screens), so the app reports its height to the page and a
+short script on the page resizes the iframe to match. Without the script, the
+iframe falls back to its `height` attribute and scrolls internally wherever
+the app runs taller.
+
+Paste this into the same Custom HTML / WYSIWYG block as the iframe, after it.
+The iframe needs `id="homeschool-hub-tool"`:
+
+```html
+<script>
+  (function () {
+    var frame = document.getElementById("homeschool-hub-tool");
+    if (!frame) return;
+    window.addEventListener("message", function (event) {
+      if (event.source !== frame.contentWindow) return;
+      var data = event.data;
+      if (!data || data.type !== "homeschool-hub:height") return;
+      if (typeof data.height !== "number" || data.height <= 0) return;
+      frame.style.height = data.height + "px";
+    });
+  })();
+</script>
+```
+
+The `"homeschool-hub:height"` string must match `EMBED_HEIGHT_MESSAGE` in
+`src/lib/embedHeight.js`.
+
 ## Updating the data
 
 Each topic has **two data sources**: a **live snapshot** fetched from JHU's
@@ -291,8 +322,6 @@ tooling.
 
 - **Not yet responsive for mobile/narrow screens** — built desktop-first so
   far; the comparison table in particular will need a real mobile strategy.
-- **The iframe height is provisional** (`config/layout.js`) pending JHU's
-  real WordPress embed dimensions.
 - **The exported map PNG doesn't show the "dim the non-selected states"
   effect** that the live map does — `html-to-image` doesn't carry that CSS
   rule into its off-screen clone. The export still shows the correct
