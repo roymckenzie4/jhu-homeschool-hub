@@ -1058,8 +1058,10 @@ export default function StateExplorerPanel({
             )}
           </div>
           {/* Always reserved (see EXPLORER_LEGEND_SLOT_HEIGHT) so row 1 is the
-              same height whether this state has a real map or not. */}
-          <div className="mt-4" style={{ height: EXPLORER_LEGEND_SLOT_HEIGHT }}>
+              same height whether this state has a real map or not. A floor,
+              not a fixed height: on phones the legend stacks its label above
+              the swatches and needs more room. */}
+          <div className="mt-4" style={{ minHeight: EXPLORER_LEGEND_SLOT_HEIGHT }}>
             {state.hasRealGeo && (
               <MapLegend
                 label={`Students, ${activeYear}`}

@@ -32,8 +32,12 @@ import { BY_NAME } from "../config/states.js";
 import { ENROLLMENT_TABLE_HEIGHT } from "../config/layout.js";
 import { useScrollActiveRowIntoView } from "../lib/useScrollActiveRowIntoView.js";
 
+// Horizontal cell padding: tighter on phones so four states fit across a
+// 390px screen before the table scrolls sideways.
+const CELL_X = "px-1.5 sm:px-3";
+
 const HEAD_CELL =
-  "sticky top-0 z-10 h-7 bg-white px-3 border-b border-sable/15 font-sans text-[11px] font-semibold uppercase tracking-widest";
+  `sticky top-0 z-10 h-7 bg-white ${CELL_X} border-b border-sable/15 font-sans text-[11px] font-semibold uppercase tracking-widest`;
 
 export default function EnrollmentComparisonTable({
   rows,
@@ -93,7 +97,7 @@ export default function EnrollmentComparisonTable({
               }`}
             >
               <TableCell
-                className={`px-3 py-1.5 text-sable ${
+                className={`${CELL_X} py-1.5 text-sable ${
                   isActive ? "font-semibold" : ""
                 }`}
               >
@@ -102,7 +106,7 @@ export default function EnrollmentComparisonTable({
               {states.map((state) => (
                 <TableCell
                   key={state}
-                  className={`px-3 py-1.5 text-right tabular-nums text-sable ${
+                  className={`${CELL_X} py-1.5 text-right tabular-nums text-sable ${
                     isActive ? "font-semibold" : ""
                   }`}
                 >

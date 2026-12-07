@@ -15,6 +15,11 @@
  * cell anchors the name, with the Low/Med/High badge and regulation count as
  * right-aligned metadata; removal is via the chips.
  *
+ * In the single-column (phone/tablet) layout the fixed height is dropped: the
+ * page there sizes to content anyway, and a ~150px box scrolling both ways
+ * showed only about three states. The table then grows to fit its rows and
+ * scrolls sideways only.
+ *
  * Column widths are pinned so a long state name or "not reported" can never
  * reflow the grid. When nothing is selected, a prompt stands in for the table.
  * The "About this data" copy lives in the shared footer (see topics/regulationTopic).
@@ -56,7 +61,11 @@ import {
 } from "../config/regulation.js";
 import { COLORS, levelColor, schoolYearLabel } from "../config/theme.js";
 import { formatNumber } from "../lib/format.js";
-import { REGULATION_TABLE_HEIGHT } from "../config/layout.js";
+import {
+  REGULATION_TABLE_HEIGHT,
+  TWO_COLUMN_MEDIA_QUERY,
+} from "../config/layout.js";
+import { useMediaQuery } from "../lib/useMediaQuery.js";
 import {
   Tooltip,
   TooltipTrigger,
@@ -84,7 +93,8 @@ const DIVIDER = "border-l border-sable/10";
 
 // Pinned column widths so the grid never shifts with content — a long state
 // name ("District of Columbia") or "not reported" can't reflow the table.
-const STATE_COL = "w-[272px]";
+// Narrower on phones, where every px of the state column is sideways scroll.
+const STATE_COL = "w-[200px] sm:w-[272px]";
 const HS_COL = "w-[104px]";
 
 // Neutral shade behind the State + Homeschooled header cells, so the whole
@@ -138,6 +148,7 @@ export default function RegulationComparisonTable({
   enrollmentInLatestYear,
   forExport = false,
 }) {
+  const twoColumn = useMediaQuery(TWO_COLUMN_MEDIA_QUERY);
   if (selectedStates.length === 0) return <EmptyPrompt />;
 
   return (
@@ -145,7 +156,9 @@ export default function RegulationComparisonTable({
       <Table
         className="text-xs"
         containerClassName="border-b border-sable/15"
-        containerStyle={{ height: REGULATION_TABLE_HEIGHT }}
+        // An empty style still marks the container as a scroll region (tab
+        // stop + label) for the single-column layout's sideways scroll.
+        containerStyle={twoColumn ? { height: REGULATION_TABLE_HEIGHT } : {}}
         containerLabel="Regulations compared"
       >
         <TableHeader>

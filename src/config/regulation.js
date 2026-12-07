@@ -107,12 +107,14 @@ export const REGULATION_COUNT = REGULATION_KEYS.length;
 /**
  * The three regulation levels, keyed by the value `regulationLevel` returns.
  * `range` is the inclusive count range each level covers, shown in the legend.
+ * `short` is the legend's label: "Medium 4–6" ran into "High 7–10" under the
+ * narrow swatches, so the legend says "Med".
  * Color lives in theme.js (levelColor) so all palette values stay in one file.
  */
 export const LEVELS = {
-  Low: { label: "Low", range: "0–3" },
-  Medium: { label: "Medium", range: "4–6" },
-  High: { label: "High", range: "7–10" },
+  Low: { label: "Low", short: "Low", range: "0–3" },
+  Medium: { label: "Medium", short: "Med", range: "4–6" },
+  High: { label: "High", short: "High", range: "7–10" },
 };
 
 // Display order for legend swatches and any level-keyed iteration.

@@ -37,12 +37,14 @@ import { NoDataPattern } from "./NoDataPattern.jsx";
 // Width + spacing per swatch kind. "0" and "No data" are fixed, narrower, and
 // gapped off the ramp's ends. Ramp swatches are 64px but shrink (down to 52px,
 // still wide enough for a "1.4K–2.6K" label on one line) when the row is
-// tight, so the trailing slot never wraps under the legend.
+// tight, so the trailing slot never wraps under the legend. On phones the
+// label stacks above the swatches and ramp swatches may shrink to 44px, still
+// wide enough for a "7.1K–17K" label, so the whole key fits a 390px screen.
 const SWATCH_SIZE = {
   zero: "w-8 shrink-0 mr-2",
   noData: "w-12 shrink-0 ml-2",
 };
-const RAMP_SWATCH_SIZE = "flex-1 basis-16 min-w-13 max-w-16";
+const RAMP_SWATCH_SIZE = "flex-1 basis-16 min-w-11 sm:min-w-13 max-w-16";
 function swatchWidth(swatch) {
   return SWATCH_SIZE[swatch.kind] ?? RAMP_SWATCH_SIZE;
 }
@@ -66,7 +68,7 @@ export default function MapLegend({ label, swatches, trailing = null, sublabel =
 
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 font-sans text-[11px] text-sable/70 lg:flex-nowrap">
-      <div className="flex min-w-0 items-start gap-4">
+      <div className="flex min-w-0 flex-col gap-2 max-sm:w-full sm:flex-row sm:items-start sm:gap-4">
         <div className="flex shrink-0 flex-col gap-[3px]">
           <span className="whitespace-nowrap font-semibold uppercase tracking-widest text-sable/90 leading-3">
             {primary}

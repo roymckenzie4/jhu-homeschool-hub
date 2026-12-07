@@ -29,7 +29,7 @@ import { formatUpdatedDate } from "../lib/format.js";
 // Legend swatches: one per level, colored + labeled with its count range.
 const LEGEND_SWATCHES = LEVEL_ORDER.map((level) => ({
   color: levelColor(level),
-  label: `${LEVELS[level].label} ${LEVELS[level].range}`,
+  label: `${LEVELS[level].short} ${LEVELS[level].range}`,
 }));
 
 export const regulationDescriptor = {

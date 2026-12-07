@@ -132,3 +132,10 @@ export const CARD_COMPACT_BELOW_HEIGHT = 400;
 // to its content, so a height-keyed switch would feed back on itself.
 // Matches Tailwind's lg breakpoint.
 export const TWO_COLUMN_MEDIA_QUERY = "(min-width: 64rem)";
+
+// Year selector: the full row (dropdown + five recent-year pills, ~545px) only
+// fits from Tailwind's sm breakpoint up. Below it, the row keeps the newest
+// COMPACT_RECENT_YEAR_COUNT pills and moves the rest into the dropdown, so the
+// active year is never scrolled out of view on a phone.
+export const FULL_YEAR_ROW_MEDIA_QUERY = "(min-width: 40rem)";
+export const COMPACT_RECENT_YEAR_COUNT = 3;
