@@ -67,7 +67,7 @@ export default function RegulationPanel({ onExploreState }) {
               enrollmentLatestYear={enrollmentLatestYear}
               enrollmentInLatestYear={enrollmentInLatestYear}
               title="State homeschool regulations compared"
-              subtitle={`Comparing ${count} ${count === 1 ? "state" : "states"} · regulations in force, of ${REGULATION_COUNT} tracked`}
+              subtitle={`Comparing ${count} ${count === 1 ? "state" : "states"} · ${REGULATION_COUNT} tracked regulations`}
               citation={regulationCitation()}
               filename="homeschool-regulations-comparison.png"
             />

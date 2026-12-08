@@ -37,12 +37,12 @@ export const regulationDescriptor = {
   ariaLabelForState: (name) => {
     const entry = regulationByState[name];
     return entry
-      ? `${name}, ${entry.level} regulation, ${entry.total} of ${REGULATION_COUNT} in force`
+      ? `${name}, ${entry.level} regulation, ${entry.total} of ${REGULATION_COUNT} regulations`
       : name;
   },
   selectionStroke: COLORS.selectionBorder,
   legend: {
-    label: "Regulation level, Count in force",
+    label: "Regulation level",
     swatches: LEGEND_SWATCHES,
     trailing: (
       <span className="whitespace-nowrap text-sable/70">
@@ -79,7 +79,7 @@ export const regulationFooter = {
     <>
       Each state is scored across {REGULATION_COUNT} homeschool regulations
       grouped into registration, instruction, and assessment requirements. A
-      state's regulation level reflects how many are in force — Low (0–3), Medium
+      state's regulation level reflects how many are in place — Low (0–3), Medium
       (4–6), or High (7–10) — currently {LEVEL_DISTRIBUTION.Low} Low,{" "}
       {LEVEL_DISTRIBUTION.Medium} Medium, and {LEVEL_DISTRIBUTION.High} High. The
       Homeschooled column draws on the enrollment dataset and shows each state's

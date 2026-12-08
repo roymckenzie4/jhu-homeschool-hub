@@ -18,10 +18,12 @@ import {
   enrollmentYears as years,
   enrollmentCsvText,
   enrollmentGeneratedAt,
+  enrollmentLatestYear,
 } from "../data/enrollmentLoader.js";
 import {
   COLORS,
   MAP_SCALE_MODE,
+  NATIONAL_MAP_BREAK_STEP,
   schoolYearLabel,
   DOWNLOAD_FILENAME,
   comparisonColor,
@@ -32,16 +34,19 @@ import { formatNumber, formatUpdatedDate } from "../lib/format.js";
 import { buildColorScale } from "../lib/colorScale.js";
 
 // Most recent five years pin as pills in the shell's year selector; older
-// years are reachable through its leading "More years" dropdown.
+// years are reachable through its leading "More years" dropdown. The newest
+// pill is the in-progress year; the view opens on the latest complete one
+// (ENROLLMENT_DEFAULT_YEAR).
 const RECENT_COUNT = 5;
 export const RECENT_YEARS = years.slice(-RECENT_COUNT);
 export const OLDER_YEARS = years.slice(0, -RECENT_COUNT);
-export const DEFAULT_YEAR = RECENT_YEARS[RECENT_YEARS.length - 1];
+export const DEFAULT_YEAR = enrollmentLatestYear;
 
 // Every state's value in every year. Built once: the pooled scale doesn't
 // depend on the active year.
 const ALL_VALUES = Object.values(byState).flatMap((yearMap) => Object.values(yearMap));
-const POOLED_SCALE = buildColorScale(ALL_VALUES);
+const SCALE_OPTIONS = { breakStep: NATIONAL_MAP_BREAK_STEP };
+const POOLED_SCALE = buildColorScale(ALL_VALUES, SCALE_OPTIONS);
 
 /**
  * Map a value to its fill on the given color scale (lib/colorScale.js, shared
@@ -70,7 +75,7 @@ export function buildEnrollmentDescriptor(activeYear) {
   // count in every year; "perYear" rebuilds it from the active year alone (see
   // MAP_SCALE_MODE).
   const pooled = MAP_SCALE_MODE.enrollment === "pooled";
-  const scale = pooled ? POOLED_SCALE : buildColorScale(Object.values(valuesByState));
+  const scale = pooled ? POOLED_SCALE : buildColorScale(Object.values(valuesByState), SCALE_OPTIONS);
   // The striped "No data" swatch trails the ramp, matching State Explorer.
   const swatches = [...(scale?.swatches ?? []), { label: "No data", kind: "noData" }];
 

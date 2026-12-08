@@ -65,3 +65,8 @@ export const DEMOGRAPHIC_LABELS = {
   sped: "SPED",
   compliance: "Compliance",
 };
+
+// Earliest school year (start year) State Explorer adds on subgroup data
+// alone, when a year has no county/district counts. Matches where the
+// Enrollment series starts; earlier subgroup-only years stay out.
+export const SUBGROUP_ONLY_FIRST_YEAR = 1999;

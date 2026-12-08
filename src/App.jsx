@@ -36,6 +36,7 @@ import {
   DEFAULT_YEAR,
 } from "./topics/enrollmentTopic.jsx";
 import { regulationDescriptor, regulationFooter } from "./topics/regulationTopic.jsx";
+import { buildExplorerFooter } from "./topics/stateExplorerTopic.jsx";
 import { STATES } from "./config/states.js";
 import { COMPARE_CAP } from "./config/selection.js";
 import { DEFAULT_EXPLORER_STATE } from "./config/stateExplorerCoverage.js";
@@ -63,6 +64,7 @@ export default function App() {
   // actually activated, and cached in state so switching tabs back and forth
   // doesn't re-fetch it.
   const [explorerStates, setExplorerStates] = useState(null);
+  const [explorerGeneratedAt, setExplorerGeneratedAt] = useState(null);
 
   // State Explorer's region-comparison cohort. Lives here (NOT inside
   // StateExplorerPanel, and NOT the cross-topic SelectionProvider above) so
@@ -96,9 +98,13 @@ export default function App() {
   useEffect(() => {
     if (!isExplorer || explorerStates) return;
     let cancelled = false;
-    import("./data/stateExplorerLoader.js").then(({ EXPLORER_STATES }) => {
-      if (!cancelled) setExplorerStates(EXPLORER_STATES);
-    });
+    import("./data/stateExplorerLoader.js").then(
+      ({ EXPLORER_STATES, EXPLORER_GENERATED_AT }) => {
+        if (cancelled) return;
+        setExplorerStates(EXPLORER_STATES);
+        setExplorerGeneratedAt(EXPLORER_GENERATED_AT);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -135,7 +141,20 @@ export default function App() {
     [activeYear],
   );
   const descriptor = isEnrollment ? enrollmentDescriptor : regulationDescriptor;
-  const footer = isEnrollment ? enrollmentFooter : regulationFooter;
+  // State Explorer's footer is built for the explored state (its CSV is that
+  // state's region counts), and only once the lazy-loaded data has arrived.
+  const explorerFooter = useMemo(
+    () =>
+      explorerStates?.[explorerState]
+        ? buildExplorerFooter(explorerStates[explorerState], explorerGeneratedAt)
+        : null,
+    [explorerStates, explorerState, explorerGeneratedAt],
+  );
+  const footer = isExplorer
+    ? explorerFooter
+    : isEnrollment
+      ? enrollmentFooter
+      : regulationFooter;
 
   // Chip dot color, threaded through the active topic's own descriptor rather
   // than special-cased here — enrollment's dotColorForState switches to the
@@ -167,9 +186,9 @@ export default function App() {
     : "Explore enrollment trends and state-level regulations. Select one state for detail, or compare up to six.";
 
   return (
-    // min-height keeps all three tabs the same overall height — State Explorer
-    // has no footer and a shorter data zone, so without a floor it rendered
-    // ~92px short and the tool's bottom edge jumped on tab switch.
+    // min-height keeps all three tabs the same overall height — State
+    // Explorer has a shorter data zone, so without a floor it rendered short
+    // and the tool's bottom edge jumped on tab switch.
     <main
       className="mx-auto max-w-[1200px] px-8 py-4 lg:px-12 lg:py-6"
       style={{ minHeight: TARGET_HEIGHT }}
@@ -321,7 +340,7 @@ export default function App() {
         </div>
       )}
 
-      {!isExplorer && (
+      {footer && (
         <Footer
           about={footer.about}
           csvText={footer.csvText}

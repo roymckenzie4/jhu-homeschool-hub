@@ -28,4 +28,7 @@ export const EXPLORER_STATES = Object.fromEntries(
   }),
 );
 
+// When the snapshot was built (ISO string), for the footer's "Last updated".
+export const EXPLORER_GENERATED_AT = snapshot.generatedAt ?? null;
+
 export { valueForYear };

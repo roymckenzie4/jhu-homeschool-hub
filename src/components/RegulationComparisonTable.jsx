@@ -298,7 +298,7 @@ export default function RegulationComparisonTable({
                           href={cell.source}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${col.label} ${inForce ? "in force" : "not in force"} in ${name} — view source`}
+                          aria-label={`${col.label} ${inForce ? "in place" : "not in place"} in ${name} — view source`}
                           className={`font-sans text-xs underline decoration-dotted underline-offset-2 outline-none transition focus-visible:ring-2 focus-visible:ring-heritage ${tone} ${
                             inForce
                               ? "decoration-heritage/40 hover:decoration-heritage"

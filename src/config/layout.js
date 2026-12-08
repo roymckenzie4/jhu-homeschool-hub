@@ -81,15 +81,14 @@ export const EXPLORER_MAP_VIEW_H = 460;
 export const EXPLORER_LEGEND_SLOT_HEIGHT = 25;
 
 // Reserved height for the headline's "State policy context" block (divider +
-// eyebrow + up to 4 rows), held open whether a state has context data or
+// eyebrow + up to 4 facts), held open whether a state has context data or
 // not. Now populated for essentially every state (sourced live from the
 // Legislation sheet via regulationLoader.js) — the reserved slot still
 // matters for any state the sheet doesn't cover, so the headline doesn't
 // shift, centered against the map via lg:items-center, when switching to/
-// from one. Computed from the CARD_DIVIDER/EYEBROW/LIST classes (my-3
-// divider + one eyebrow line + 4 rows at space-y-2), not yet confirmed
-// against a real render — nudge this if it's visibly off by a few px.
-export const EXPLORER_CONTEXT_SLOT_HEIGHT = 152;
+// from one. Measured from a real render (divider + eyebrow + a 2×2 grid of
+// facts, ending flush with the last row = 89px, 2026-12-07).
+export const EXPLORER_CONTEXT_SLOT_HEIGHT = 89;
 
 // Min-height the data zone reserves regardless of content, so switching topics
 // (or selecting a single state on Regulation, where the table is one short

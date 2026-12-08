@@ -14,6 +14,11 @@
  * scale across all years, so a color means the same count in every year and
  * change over time reads as change in color.
  *
+ * A map can instead round every break to a fixed step (`breakStep`, e.g. the
+ * national map's nearest thousand). Those scales label the first bucket as
+ * "under" ("<3K") and classify with half-open ranges, so a value equal to a
+ * break belongs to the bucket above it ("3K–7K" = 3,000 up to 6,999).
+ *
  * Zero is its own class, outside the quintiles: it gets a solid grey swatch
  * labeled "0" and is excluded from the break calculation. Missing values
  * (null) are left to the caller, since each map draws "no data" its own way.
@@ -55,7 +60,7 @@ export function roundBreak(value) {
  * has fewer buckets. Bounds below the smallest value or at/above the largest
  * are dropped for the same reason: they'd leave a bucket nothing can fall in.
  */
-function computeBounds(positives, stepCount) {
+function computeBounds(positives, stepCount, round) {
   const sorted = positives.slice().sort((a, b) => a - b);
   const min = sorted[0];
   const max = sorted[sorted.length - 1];
@@ -65,7 +70,7 @@ function computeBounds(positives, stepCount) {
       Math.floor((i * sorted.length) / stepCount),
       sorted.length - 1,
     );
-    const bound = roundBreak(sorted[idx]);
+    const bound = round(sorted[idx]);
     if (bound < min || bound >= max) continue;
     if (bounds.length && bound <= bounds[bounds.length - 1]) continue;
     bounds.push(bound);
@@ -91,6 +96,11 @@ function rampColors(bucketCount) {
 /**
  * Build a color scale from a list of values (nulls and non-numbers ignored).
  *
+ * Options:
+ *   - breakStep  round every break to the nearest multiple of this (and use
+ *                "<N" for the first label, half-open buckets). Omitted, breaks
+ *                use roundBreak.
+ *
  * Returns:
  *   - fillForValue(v)  ramp color for a positive count, the zero grey for 0,
  *                      or null when v is missing (caller draws "no data").
@@ -98,23 +108,29 @@ function rampColors(bucketCount) {
  *                      the "0" swatch first (only when the data contains a
  *                      zero; `kind: "zero"` so the legend sets it apart
  *                      from the ramp), then each bucket's range
- *                      ("1–60", "61–100", …, "341+"). Ranges never overlap.
+ *                      ("1–60", "61–100", …, "341+"; with breakStep
+ *                      "<3K", "3K–7K", …, "28K+"). Ranges never overlap.
  *
  * Returns null when there are no values at all.
  */
-export function buildColorScale(values, stepCount = RAMP_STEPS.length) {
+export function buildColorScale(values, { breakStep = null } = {}) {
   const numbers = values.filter((v) => v != null && Number.isFinite(v));
   if (numbers.length === 0) return null;
   const positives = numbers.filter((v) => v > 0);
   const hasZero = positives.length < numbers.length;
 
-  const bounds = positives.length ? computeBounds(positives, stepCount) : [];
+  const round = breakStep
+    ? (v) => Math.round(v / breakStep) * breakStep
+    : roundBreak;
+  const bounds = positives.length
+    ? computeBounds(positives, RAMP_STEPS.length, round)
+    : [];
   const colors = positives.length ? rampColors(bounds.length + 1) : [];
 
   const fillForValue = (v) => {
     if (v == null || !Number.isFinite(v)) return null;
     if (v <= 0) return COLORS.zeroValue;
-    const i = bounds.findIndex((bound) => v <= bound);
+    const i = bounds.findIndex((bound) => (breakStep ? v < bound : v <= bound));
     return colors[i === -1 ? colors.length - 1 : i];
   };
 
@@ -126,12 +142,12 @@ export function buildColorScale(values, stepCount = RAMP_STEPS.length) {
     let lo = 1;
     if (i > 0) {
       const prev = bounds[i - 1];
-      lo = prev < COMPACT_FROM ? prev + 1 : prev;
+      lo = prev < COMPACT_FROM && !breakStep ? prev + 1 : prev;
     }
-    const label =
-      i === bounds.length
-        ? `${formatBound(lo)}+`
-        : `${formatBound(lo)}–${formatBound(bounds[i])}`;
+    let label;
+    if (i === bounds.length) label = `${formatBound(lo)}+`;
+    else if (breakStep && i === 0) label = `<${formatBound(bounds[0])}`;
+    else label = `${formatBound(lo)}–${formatBound(bounds[i])}`;
     return { color, label };
   });
   if (hasZero) {

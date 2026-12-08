@@ -23,9 +23,11 @@
  * already show and performs no action, so it adds no tab stops or ARIA roles.
  * Pointer events cover mouse and touch (a tap highlights until the next one).
  *
- * In a compact card (useCardCompact) the standalone stat drops out (the
- * legend's heritage-blue homeschool share still carries it), the bar thins,
- * and the legend rows tighten: less space, same information.
+ * In a compact card (useCardCompact), or with the `compact` prop, the
+ * standalone stat drops out (the legend's heritage-blue homeschool share
+ * still carries it), the bar thins, and the legend rows tighten: less space,
+ * same information. State Explorer's headline passes `compact`, since it sits
+ * outside any SummaryCard and has no room for the stat line.
  *
  * `note` is an optional small line under the heading, for methodology the
  * reader needs before the shares (the national card's coverage line), so the
@@ -114,11 +116,12 @@ export default function SectorShareBreakdown({
   noDataLabel,
   note,
   statCaption = "of K–12 students were homeschooled",
+  compact: forceCompact = false,
 }) {
   // Sector under the pointer, shared by the bar and the legend.
   const [activeSector, setActiveSector] = useState(null);
   // Compact card: no standalone stat, a thinner bar, tighter legend rows.
-  const compact = useCardCompact();
+  const compact = useCardCompact() || forceCompact;
 
   // Stat + bar + legend for a set of shares.
   const body = (values) => (

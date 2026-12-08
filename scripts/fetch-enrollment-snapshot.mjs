@@ -12,15 +12,24 @@
  * (row 0 = school years down column A... postal codes across), so the shared
  * shapeEnrollmentGrid does the pivot; no enrollment-specific parser is duplicated.
  *
+ * The same tab is also written out as the bundled CSV
+ * (homeschool-hub-state-summary-data.csv), which backs the Enrollment
+ * "Download data (CSV)" link and the loader's fallback. Without this, the
+ * download stayed on whatever copy was last committed by hand and drifted
+ * from what the tool shows. CI builds right after this script, so the
+ * deployed download always matches the deployed snapshot.
+ *
  * Run locally (loads SHEETS_API_KEY from .env.local):
  *   node --env-file=.env.local scripts/fetch-enrollment-snapshot.mjs
  *
  * In CI the key comes from a repo secret (see the deploy workflow). On any
- * failure the script exits non-zero WITHOUT writing, so a transient outage or a
- * truncated fetch leaves the last known-good snapshot in place.
+ * failure the script exits non-zero WITHOUT writing either file, so a
+ * transient outage or a truncated fetch leaves the last known-good snapshot
+ * and CSV in place.
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import * as XLSX from "xlsx";
@@ -74,10 +83,25 @@ async function main() {
   const { byState, years } = shapeEnrollmentGrid(rows);
   assertNotSmallerThanCsv(byState, years);
 
+  // The tab as CSV, same wide layout and CRLF line endings as the
+  // hand-published file (formatted cells, so counts keep their thousands
+  // separators). Must parse back to exactly the snapshot's data, or neither
+  // file is written.
+  const csvText =
+    XLSX.utils.sheet_to_csv(sheet, { blankrows: false, RS: "\r\n" }).trimEnd() +
+    "\r\n";
+  if (!isDeepStrictEqual(parseCsv(csvText), { byState, years })) {
+    throw new Error(
+      "enrollment: CSV export doesn't parse back to the snapshot data — refusing to write",
+    );
+  }
+
   writeSnapshot(OUT_PATH, { byState, years });
+  writeFileSync(CSV_PATH, csvText);
   console.log(
     `Wrote ${OUT_PATH}\n  ${Object.keys(byState).length} reporting states, ` +
-      `${years.length} years (${years[0]}–${years[years.length - 1]})`,
+      `${years.length} years (${years[0]}–${years[years.length - 1]})\n` +
+      `Wrote ${CSV_PATH}`,
   );
 }
 

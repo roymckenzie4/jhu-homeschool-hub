@@ -85,9 +85,7 @@ import { feature } from "topojson-client";
 import { ChevronDown } from "lucide-react";
 import {
   ReadMoreLink,
-  CARD_DIVIDER_CLASS,
   CARD_EYEBROW_CLASS,
-  CARD_LIST_CLASS,
 } from "./SummaryCard.jsx";
 import {
   Table,
@@ -128,13 +126,18 @@ import { buildInteractionProps } from "../lib/mapInteraction.js";
 import { usePngExport } from "../lib/usePngExport.js";
 import { BY_NAME } from "../config/states.js";
 import { COMPARE_CAP } from "../config/selection.js";
-import { DEMOGRAPHIC_LABELS, GEO_FILE_BY_STATE } from "../config/stateExplorerCoverage.js";
+import {
+  DEMOGRAPHIC_LABELS,
+  GEO_FILE_BY_STATE,
+  SUBGROUP_ONLY_FIRST_YEAR,
+} from "../config/stateExplorerCoverage.js";
 import MapLegend from "./MapLegend.jsx";
 import MapHoverGlow from "./MapHoverGlow.jsx";
 import { NoDataPattern } from "./NoDataPattern.jsx";
 import ComparisonTrend from "./ComparisonTrend.jsx";
 import ComparisonLegend from "./ComparisonLegend.jsx";
 import ChartExportCard from "./ChartExportCard.jsx";
+import SectorShareBreakdown from "./SectorShareBreakdown.jsx";
 import DownloadPngButton from "./DownloadPngButton.jsx";
 import {
   ENROLLMENT_TABLE_HEIGHT,
@@ -147,10 +150,16 @@ import {
 } from "../config/layout.js";
 import { valueForYear, codeForYear } from "../data/stateExplorerMockData.js";
 import { enrollmentByState } from "../data/enrollmentLoader.js";
+import { sectorShareFor, sectorShareYear } from "../data/sectorShareLoader.js";
 
 // Section-heading convention shared by Enrollment/Regulation's data-zone
 // headings (see EnrollmentPanel.jsx) — kept local here since this page's data
 // zone isn't part of the shell's shared grid.
+// The headline's dividers: the summary cards' rule with roomier margins, since
+// this column stacks three blocks (headline, policy context, K–12 snapshot)
+// and the card's tighter my-3 read as packed.
+const HEADLINE_DIVIDER_CLASS = "my-5 border-t border-sable/15";
+
 const SECTION_HEADING_CLASS =
   "font-sans text-[11px] font-semibold uppercase tracking-widest text-sable/70";
 
@@ -346,7 +355,7 @@ function RegionMap({
           the single overlay rect below instead, and index.css's
           .region-dim-overlay comment for why. */}
       <g>
-        {resolvedFeatures.map(({ feature: f, name, value, code, d }) => {
+        {resolvedFeatures.map(({ feature: f, name, value, code, d }, i) => {
           const isSelected = selectedRegions.includes(name);
           const className = `state-path state-path--clickable${
             isSelected ? " state-path--selected" : ""
@@ -354,7 +363,9 @@ function RegionMap({
           const valueLabel = value != null ? formatNumber(value) : code;
           return (
             <path
-              key={f.id}
+              // Some boundary files (DE, HI, KY, LA, MS, OH, TN) carry no
+              // feature ids, so the index stands in.
+              key={f.id ?? i}
               d={d}
               className={className}
               fill={fillForValue(value, scale, noDataId)}
@@ -401,9 +412,9 @@ function RegionMap({
       <g style={{ pointerEvents: "none" }}>
         {resolvedFeatures
           .filter(({ name }) => selectedRegions.includes(name))
-          .map(({ feature: f, value, d }) => (
+          .map(({ feature: f, name, value, d }) => (
             <path
-              key={f.id}
+              key={f.id ?? name}
               d={d}
               fill={fillForValue(value, scale, noDataId)}
               stroke={COLORS.sable}
@@ -461,14 +472,16 @@ function StateContextList({ context }) {
   if (!context) return <div style={{ minHeight: EXPLORER_CONTEXT_SLOT_HEIGHT }} />;
   return (
     <div style={{ minHeight: EXPLORER_CONTEXT_SLOT_HEIGHT }}>
-      <hr className={CARD_DIVIDER_CLASS} />
+      <hr className={HEADLINE_DIVIDER_CLASS} />
       <p className={CARD_EYEBROW_CLASS}>State policy context</p>
-      <ul className={CARD_LIST_CLASS}>
+      {/* Two columns, two rows: four short Yes/No facts don't need a row
+          each, and the snapshot below needs the room. */}
+      <ul className="mt-2.5 grid grid-cols-2 gap-x-8 gap-y-2.5">
         {STATE_CONTEXT_FIELDS.map(([key, label]) => {
           const field = context[key];
           if (!field) return null;
           return (
-            <li key={key} className="flex items-baseline justify-between font-sans text-xs">
+            <li key={key} className="flex items-baseline justify-between gap-3 font-sans text-xs">
               <span className="text-sable/70">{label}</span>
               {field.url ? (
                 <a
@@ -507,6 +520,7 @@ function ExplorerHeadline({
   onPickState,
   slug,
   displayTotal,
+  noGeoNote,
   activeYear,
   availableYears,
   onPickYear,
@@ -559,7 +573,9 @@ function ExplorerHeadline({
         )}
       </p>
       <p className="font-sans text-sm leading-relaxed text-sable/70">
-        {state.geoUnit
+        {noGeoNote
+          ? noGeoNote
+          : state.geoUnit
           ? // reportingByYear tracks the year selector; state.reporting (the
             // snapshot's default/latest-year string) is the fallback for any
             // hand-entered state that predates that field.
@@ -569,7 +585,20 @@ function ExplorerHeadline({
 
       <StateContextList context={state.context} />
 
-      <div className="mt-4">
+      {/* Same K–12 snapshot as the Enrollment state card: a fixed-year
+          snapshot that names its own year, so it ignores the year picker.
+          Compact (no standalone stat line) so the headline plus footer fit
+          the fixed page height. Tighter divider than the one above it; the
+          room goes below the bar instead, before "Read more". */}
+      <hr className="my-4 border-t border-sable/15" />
+      <SectorShareBreakdown
+        compact
+        shares={sectorShareFor(state.name)}
+        year={sectorShareYear}
+        noDataLabel={`Enrollment breakdown unavailable for ${state.name}.`}
+      />
+
+      <div className="mt-8">
         <ReadMoreLink stateName={state.name} slug={slug} />
       </div>
     </div>
@@ -842,20 +871,39 @@ export default function StateExplorerPanel({
     [states],
   );
 
-  // Every year that appears in ANY region's `values` for this state, plus
-  // state.year itself (covers the no-regions case, e.g. Delaware). Self-heals
-  // on state switch — a state that doesn't have the previously-picked year
-  // falls back to its own latest year rather than erroring.
-  const availableYears = useMemo(() => {
-    const years = new Set([state.year]);
+  // Years with county/district data: any region's `values` or `codes`.
+  const geoYears = useMemo(() => {
+    const years = new Set();
     for (const r of state.regions ?? []) {
       for (const y of Object.keys(r.values)) years.add(y);
       for (const y of Object.keys(r.codes ?? {})) years.add(y);
     }
+    return years;
+  }, [state.regions]);
+
+  // Every year with county/district data, plus every year from
+  // SUBGROUP_ONLY_FIRST_YEAR on with subgroup data and a real headline total
+  // (e.g. Hawaii's grade/gender years with no district counts), plus
+  // state.year itself (covers the no-regions case, e.g. Delaware). A total
+  // of 0 never shows as a "0 students" year. Self-heals on state switch — a
+  // state that doesn't have the previously-picked year falls back to its own
+  // latest year rather than erroring.
+  const availableYears = useMemo(() => {
+    const years = new Set([state.year, ...geoYears]);
+    for (const [y, demo] of Object.entries(state.demographicsByYear ?? {})) {
+      if (parseInt(y, 10) < SUBGROUP_ONLY_FIRST_YEAR) continue;
+      const total =
+        enrollmentByState[state.name]?.[parseInt(y, 10)] ?? state.totalsByYear?.[y];
+      if (Object.keys(demo).length > 0 && total > 0) years.add(y);
+    }
     return [...years].sort();
-  }, [state.regions, state.year]);
+  }, [geoYears, state.demographicsByYear, state.totalsByYear, state.name, state.year]);
   const [pickedYear, setPickedYear] = useState(state.year);
   const activeYear = availableYears.includes(pickedYear) ? pickedYear : state.year;
+  // A state that has a sub-state breakdown, but not for this year: the map,
+  // table, and reporting line say so instead of showing an all-blank year.
+  const noGeoThisYear = Boolean(state.regions) && !geoYears.has(activeYear);
+  const noGeoNote = `No ${state.geoUnit ?? "region"} counts reported for ${activeYear}.`;
 
   // Demographics are extracted per year at build time — not every year has
   // any (a year with no subgroup columns populated anywhere in its
@@ -991,9 +1039,15 @@ export default function StateExplorerPanel({
     () => new Map(availableYears.map((label) => [parseInt(label, 10), label])),
     [availableYears],
   );
+  // Trend lines run over the county/district years only; a subgroup-only
+  // year would just add an empty stretch to the x-axis.
+  const trendYears = useMemo(
+    () => availableYears.filter((y) => geoYears.has(y)),
+    [availableYears, geoYears],
+  );
   const trendRows = useMemo(
     () =>
-      availableYears.map((label) => {
+      trendYears.map((label) => {
         const row = { year: parseInt(label, 10) };
         selectedRegions.forEach((name) => {
           const region = regionsByName.get(name);
@@ -1001,7 +1055,7 @@ export default function StateExplorerPanel({
         });
         return row;
       }),
-    [availableYears, selectedRegions, regionsByName],
+    [trendYears, selectedRegions, regionsByName],
   );
 
   // PNG export — same mechanism as Enrollment's map/chart downloads
@@ -1043,6 +1097,8 @@ export default function StateExplorerPanel({
           since it's the same aspect ratio. */}
       <div className={`${TWO_COLUMN_GRID_CLASS} lg:items-center`}>
         <div>
+          {/* No counts this year: the map still draws, every region in the
+              no-data stripes; the headline's reporting line says why. */}
           <div style={{ aspectRatio: `${EXPLORER_MAP_VIEW_W} / ${EXPLORER_MAP_VIEW_H}` }}>
             {state.hasRealGeo ? (
               <RegionMap
@@ -1067,7 +1123,9 @@ export default function StateExplorerPanel({
                 label={`Students, ${activeYear}`}
                 swatches={legendSwatches}
                 sublabel={legendSublabel}
-                trailing={<DownloadPngButton onClick={startMapExport} />}
+                trailing={
+                  noGeoThisYear ? null : <DownloadPngButton onClick={startMapExport} />
+                }
               />
             )}
           </div>
@@ -1080,6 +1138,7 @@ export default function StateExplorerPanel({
           onPickState={onPickState}
           slug={slug}
           displayTotal={displayTotal}
+          noGeoNote={noGeoThisYear ? noGeoNote : null}
           activeYear={activeYear}
           availableYears={availableYears}
           onPickYear={setPickedYear}
@@ -1088,8 +1147,9 @@ export default function StateExplorerPanel({
 
       {/* Row 2 — data zone: ranked region table left, demographic breakdown
           right, same shape (and same ENROLLMENT_TABLE_HEIGHT) as Enrollment's
-          table/graph row. */}
-      <div className={`mt-6 ${TWO_COLUMN_GRID_CLASS}`} style={{ minHeight: DATA_ZONE_MIN_HEIGHT }}>
+          table/graph row. The wider desktop gap keeps the headline's last
+          block (K–12 snapshot) from crowding the subgroup heading below. */}
+      <div className={`mt-6 lg:mt-10 ${TWO_COLUMN_GRID_CLASS}`} style={{ minHeight: DATA_ZONE_MIN_HEIGHT }}>
         <div>
           {/* Fixed h-7 (matches RegionTable's own header-cell height) so this
               row's height doesn't depend on whether RegionAddControl renders
@@ -1119,7 +1179,9 @@ export default function StateExplorerPanel({
             )}
           </div>
           <div className="mt-3">
-            {regionsForDisplay ? (
+            {regionsForDisplay && noGeoThisYear ? (
+              <DataPlaceholder height={ENROLLMENT_TABLE_HEIGHT}>{noGeoNote}</DataPlaceholder>
+            ) : regionsForDisplay ? (
               <RegionTable
                 regions={regionsForDisplay}
                 unitLabel={unitLabel}
@@ -1196,7 +1258,7 @@ export default function StateExplorerPanel({
                 states={selectedRegions}
                 colorForState={colorForRegion}
                 highlighted={highlightedRegion}
-                selectedYear={parseInt(activeYear, 10)}
+                selectedYear={noGeoThisYear ? null : parseInt(activeYear, 10)}
                 formatYear={(y) => yearByNumber.get(y) ?? String(y)}
               />
             ) : demoKeys.length === 0 ? (
@@ -1277,7 +1339,7 @@ export default function StateExplorerPanel({
                 selectedRegions.length === 1
                   ? unitLabel.toLowerCase()
                   : geoUnitPlural(state.geoUnit ?? "region")
-              } · ${availableYears[0]} to ${availableYears[availableYears.length - 1]}`}
+              } · ${trendYears[0]} to ${trendYears[trendYears.length - 1]}`}
               citation={stateExplorerCitation(state.name)}
               legend={
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">

@@ -137,7 +137,9 @@ real source at build time (the source of truth when present), and a
 **bundled CSV** kept as a fallback. A loader module (`enrollmentLoader.js` /
 `regulationLoader.js`) prefers the snapshot and falls back to the CSV, so the
 site can't break if a snapshot is ever missing or malformed. The CSV also
-backs each footer's "Download data (CSV)" button.
+backs each footer's "Download data (CSV)" button. For **Enrollment**, the
+fetch script rewrites that CSV from the same workbook tab as the snapshot, so
+the download always matches what the tool shows.
 
 **The snapshots refresh automatically — most of the time, nobody needs to
 touch this repo when JHU updates their source.** Every push to `main`, plus a
@@ -201,7 +203,8 @@ Then commit the updated JSON. Things to know:
   `npm run refresh-data` and the weekly refresh.
 
 **To update the bundled CSV fallback** (only matters if the live source is
-ever unreachable for an extended time): replace
+ever unreachable for an extended time; the enrollment CSV is already
+rewritten by every enrollment fetch): replace
 `homeschool-hub-state-summary-data.csv` (enrollment) or
 `homeschool-hub-policy-data.csv` (regulation) at the repo root, keeping the
 exact published format — enrollment is **wide** (one column per state, one
@@ -237,9 +240,11 @@ Notes worth knowing:
 - **Empty cells become `null`, not `0`** — this preserves the "does not
   publicly report" signal on the map (a real zero and "no data" must stay
   visually distinct).
-- **In-flight/partial school years are dropped** during parsing rather than
-  shown as a misleadingly low number — see the relevant comment in
-  `parseCsv.js` if that cutoff behavior ever needs to change.
+- **The in-progress school year is shown**, as the newest year pill, with
+  only the states that have reported so far (the "N states reported" line
+  says how many). The Enrollment view opens on the latest *complete* year,
+  set by `ENROLLMENT_DEFAULT_YEAR` in `src/config/theme.js`; bump it by one
+  when JHU considers the in-progress year complete.
 - **Year-over-year percentages and national rankings are computed from the
   data at render time** — they are not stored anywhere, so they're always
   consistent with whatever the current snapshot says.

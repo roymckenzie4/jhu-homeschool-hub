@@ -16,17 +16,20 @@ import { downloadCsv } from '../lib/download.js';
 import { trackEvent } from '../lib/analytics.js';
 
 /**
- * Shared view footer. Both views render this same row so "About this data /
+ * Shared view footer. All three tabs render this same row so "About this data /
  * Download data / Last updated" stays identical across tabs; only the content
  * differs, passed in via props.
  *
  * Props:
  *   - about            ReactNode  the "About this data" disclosure copy.
- *   - csvText          string     CSV to download.
+ *   - csvText          string | () => string | null
+ *                                 CSV to download; a function is called on
+ *                                 click (for CSVs built from the selection).
+ *                                 null leaves the download link out.
  *   - downloadFilename string     suggested filename for the download.
  *   - lastUpdated      string     formatted date the active topic's snapshot
- *                                 was last fetched (see enrollmentTopic.jsx /
- *                                 regulationTopic.jsx).
+ *                                 was last fetched (see enrollmentTopic.jsx,
+ *                                 regulationTopic.jsx, stateExplorerTopic.jsx).
  */
 export default function Footer({ about, csvText, downloadFilename, lastUpdated }) {
   return (
@@ -35,17 +38,20 @@ export default function Footer({ about, csvText, downloadFilename, lastUpdated }
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <AboutDisclosure>{about}</AboutDisclosure>
 
-          <button
-            type="button"
-            onClick={() => {
-              downloadCsv(csvText, downloadFilename);
-              // Filename differs per view, so it identifies which dataset went out.
-              trackEvent("download", { file: downloadFilename });
-            }}
-            className="font-sans text-xs text-sable/70 underline decoration-dashed decoration-sable/30 underline-offset-4 hover:text-sable hover:decoration-sable/60"
-          >
-            Download data (CSV)
-          </button>
+          {csvText && (
+            <button
+              type="button"
+              onClick={() => {
+                const text = typeof csvText === 'function' ? csvText() : csvText;
+                downloadCsv(text, downloadFilename);
+                // Filename differs per view, so it identifies which dataset went out.
+                trackEvent("download", { file: downloadFilename });
+              }}
+              className="font-sans text-xs text-sable/70 underline decoration-dashed decoration-sable/30 underline-offset-4 hover:text-sable hover:decoration-sable/60"
+            >
+              Download data (CSV)
+            </button>
+          )}
         </div>
         <p className="font-sans text-[10px] uppercase tracking-widest text-sable/70">
           Last updated {lastUpdated}

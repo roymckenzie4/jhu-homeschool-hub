@@ -153,7 +153,7 @@ function Overview({ regulationByState }) {
           return (
             <li key={level} className="flex items-center gap-3 font-sans text-xs">
               <LevelBadge level={level} />
-              <span className="text-sable/70">{LEVELS[level].range} in force</span>
+              <span className="text-sable/70">{LEVELS[level].range} in place</span>
               <span className="ml-auto font-bold tabular-nums text-sable">{n}</span>
             </li>
           );
@@ -167,7 +167,7 @@ function Overview({ regulationByState }) {
   );
 }
 
-// One state's regulation profile: level, count in force, and a per-group tally.
+// One state's regulation profile: level, count in place, and a per-group tally.
 function Detail({ stateName, entry, onExploreState }) {
   const slug = BY_NAME[stateName]?.slug ?? "";
   const explorerCode = BY_NAME[stateName]?.postal;
@@ -184,12 +184,12 @@ function Detail({ stateName, entry, onExploreState }) {
         </span>
       </div>
       <p className="mt-1 font-sans text-xs text-sable/70">
-        {entry?.total ?? 0} of {REGULATION_COUNT} regulations in force
+        {entry?.total ?? 0} of {REGULATION_COUNT} regulations
       </p>
 
       <hr className={CARD_DIVIDER_CLASS} />
 
-      <p className={CARD_EYEBROW_CLASS}>Regulations in force</p>
+      <p className={CARD_EYEBROW_CLASS}>Regulations in place</p>
       <ul className={CARD_LIST_CLASS}>
         {REGULATION_GROUPS.map((group) => {
           const yes = group.regulations.filter(

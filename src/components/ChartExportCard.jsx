@@ -13,7 +13,9 @@
  * Props:
  *   title, subtitle  strings — what the chart shows and its scope.
  *   legend           ReactNode — optional color key (comparison mode).
- *   citation         string — the baked-in source line.
+ *   citation         string — the baked-in source line; the card appends
+ *                    the "Retrieved [today] from …" clause itself, so the
+ *                    date is the download date.
  *   chartHeight      number | null — fixed height for the chart area. Recharts
  *                    (Sparkline/ComparisonTrend) needs a bounded height; the map
  *                    sizes itself by aspect ratio, so it passes null to let the
@@ -24,6 +26,8 @@
  *                    frame rather than being clipped by it.
  *   children         the chart (or map + legend), filling the chart area.
  */
+
+import { citationRetrieved } from "../config/theme.js";
 
 // Fixed export geometry. Wide enough for a legible multi-line trend; the chart
 // area is a comfortable landscape proportion for slides/articles.
@@ -54,7 +58,7 @@ export default function ChartExportCard({
       </div>
 
       <p className="mt-5 border-t border-sable/15 pt-3 text-[11px] leading-relaxed text-sable/70">
-        {citation}
+        {citation} {citationRetrieved()}
       </p>
     </div>
   );

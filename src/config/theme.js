@@ -30,6 +30,11 @@ export const MAP_SCALE_MODE = {
   stateExplorer: "pooled",
 };
 
+// The national map rounds its color breaks to the nearest thousand and labels
+// the first bucket "<3K". State Explorer keeps the default rounding (its
+// counts are often in the tens), so this applies to the national map only.
+export const NATIONAL_MAP_BREAK_STEP = 1000;
+
 /**
  * Discrete 5-step color ramp for the choropleth, sampled along
  * SPIRIT → HERITAGE. Sampled once here so the legend swatches and the map
@@ -190,6 +195,14 @@ export const REGION_DIM_OPACITY = 0.35;
 // (see enrollmentGeneratedAt / regulationGeneratedAt) instead of this.
 export const LAST_UPDATED = "June 2026";
 
+// The Enrollment view opens on this school year (start year: 2024 = 2024-25),
+// and Regulation's "Homeschooled" column reads it. It's the newest COMPLETE
+// year: the dataset also carries the in-progress year (2025-26), which shows
+// as the newest pill but has only some states reported. Bump it once JHU
+// treats the in-progress year as complete. If the year is missing from the
+// data, the newest year is used instead.
+export const ENROLLMENT_DEFAULT_YEAR = 2024;
+
 // Suggested filename when the user downloads the source CSV from the footer.
 export const DOWNLOAD_FILENAME =
   "homeschool-hub-state-enrollment-2000-2026.csv";
@@ -205,15 +218,26 @@ export const CHART_SOURCE_URL =
 // as CHART_SOURCE_URL, one path segment deeper.
 export const HOMESCHOOL_HUB_BASE =
   "https://education.jhu.edu/edpolicy/policy-research-initiatives/homeschool-hub/states";
-const CHART_SOURCE_RETRIEVED = "July 2026";
+// The citation builders return the source + scope only; ChartExportCard
+// appends citationRetrieved() as it mounts, which happens only while a
+// download is in flight, so the "Retrieved" date is the download date.
 export function enrollmentCitation(rangeLabel) {
-  return `Source: Homeschool Hub, Johns Hopkins University School of Education. Reported homeschool enrollment, ${rangeLabel}. Retrieved ${CHART_SOURCE_RETRIEVED} from ${CHART_SOURCE_URL}`;
+  return `Source: Homeschool Hub, Johns Hopkins University School of Education. Reported homeschool enrollment, ${rangeLabel}.`;
 }
 export function regulationCitation() {
-  return `Source: Homeschool Hub, Johns Hopkins University School of Education. State homeschool regulations in force, current as of 2024–25. Retrieved ${CHART_SOURCE_RETRIEVED} from ${CHART_SOURCE_URL}`;
+  return `Source: Homeschool Hub, Johns Hopkins University School of Education. State homeschool regulations, current as of 2024–25.`;
 }
 export function stateExplorerCitation(stateName) {
-  return `Source: Homeschool Hub, Johns Hopkins University School of Education. Reported homeschool enrollment by sub-state region, ${stateName}. Retrieved ${CHART_SOURCE_RETRIEVED} from ${CHART_SOURCE_URL}`;
+  return `Source: Homeschool Hub, Johns Hopkins University School of Education. Reported homeschool enrollment by sub-state region, ${stateName}.`;
+}
+const RETRIEVED_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+/** "Retrieved December 7, 2026 from education.jhu.edu/…", dated `date` (default now). */
+export function citationRetrieved(date = new Date()) {
+  return `Retrieved ${RETRIEVED_DATE_FORMAT.format(date)} from ${CHART_SOURCE_URL}`;
 }
 
 /**

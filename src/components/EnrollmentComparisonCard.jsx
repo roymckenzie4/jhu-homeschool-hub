@@ -80,7 +80,7 @@ export default function EnrollmentComparisonCard({
                     <span className="sr-only">State</span>
                   </TableHead>
                   <TableHead className={COLUMN_HEAD_CLASS}>
-                    Homeschoolers
+                    Homeschool students
                     <br />
                     {schoolYearLabel(year)}
                   </TableHead>

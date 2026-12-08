@@ -17,21 +17,18 @@
  *
  * Output:
  *   byState: { "Arkansas": { 2024: 35419, 2023: 27528, ... }, ... }
- *   years:   [1999, 2000, ... 2024] (sorted ascending, integers — start year)
+ *   years:   [1999, 2000, ... 2025] (sorted ascending, integers — start year)
  *
  * Normalization rules (per PLAN.md):
  *   - "35,419" / 35419 → 35419   (strip thousands separators; numbers pass through)
  *   - "" / "  " / blank → null     (preserves "not reporting" — never coerced to 0)
  *   - "2024-2025" → start year 2024 (internal int key; display label at render)
- *   - The in-flight "2025-2026" row is dropped for this prototype (partial data).
+ *   - The in-flight school year is kept: it's partial (only some states have
+ *     reported), and the UI's "N states reported" line already says so.
  */
 
 import { csvParseRows } from "d3-dsv";
 import { BY_POSTAL } from "../config/states.js";
-
-// In-flight school year that the published data only partially covers.
-// Dropping this is intentional.
-const PARTIAL_YEAR_ROW = "2025-2026";
 
 /** Strip thousands separators and parse to a number, or null for a blank cell.
  *  Handles both CSV strings ("11,038") and already-numeric cells (xlsx). */
@@ -80,7 +77,6 @@ export function shapeEnrollmentGrid(rows) {
 
   for (const row of rows.slice(1)) {
     const label = String(row[0] ?? "").trim();
-    if (label === PARTIAL_YEAR_ROW) continue;
     const startYear = parseSchoolYear(label);
     if (startYear == null) continue;
     years.add(startYear);
