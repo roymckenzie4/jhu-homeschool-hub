@@ -82,6 +82,7 @@ export function buildExplorerFooter(state, generatedAt) {
     // Built on click (see Footer): Massachusetts alone is ~7,000 rows.
     csvText: hasRegions ? () => regionCsvText(state) : null,
     downloadFilename: regionCsvFilename(state),
+    downloadState: state.name,
     lastUpdated: formatUpdatedDate(generatedAt, LAST_UPDATED),
   };
 }

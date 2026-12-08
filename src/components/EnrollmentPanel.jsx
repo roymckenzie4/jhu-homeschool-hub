@@ -178,11 +178,13 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
   let exportTitle;
   let exportSubtitle;
   let exportFilename;
+  let exportStates;
   let exportLegend = null;
   if (isComparing) {
     exportTitle = "Homeschool enrollment trends";
     exportSubtitle = `Comparing ${count} states · ${spanLabel}`;
     exportFilename = "homeschool-enrollment-comparison.png";
+    exportStates = selectedStates;
     exportLegend = (
       <div className="flex flex-wrap gap-x-4 gap-y-1.5">
         {selectedStates.map((name) => (
@@ -200,13 +202,14 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
     exportTitle = `${detailState} homeschool enrollment`;
     exportSubtitle = spanLabel;
     exportFilename = `homeschool-enrollment-${detailState.toLowerCase().replace(/\s+/g, "-")}.png`;
+    exportStates = detailState;
   }
 
   // The chart is pure client-rendered Recharts SVG (no fetch), but Recharts'
   // ResponsiveContainer needs a layout pass before it draws the line — poll
   // for the actual painted curve, not just the frame around it.
   const { exportRef: chartExportRef, pending: exportPending, startExport } =
-    usePngExport("svg .recharts-line-curve", exportFilename);
+    usePngExport("svg .recharts-line-curve", exportFilename, exportStates);
 
   return (
     <>

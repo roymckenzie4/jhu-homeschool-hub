@@ -94,11 +94,6 @@ The base path is set in `vite.config.js` and must match the repo name. If the
 repo is ever renamed or transferred to a different GitHub org/name, update
 `base` there.
 
-**Optional analytics:** the site can send page/usage events to Google
-Analytics 4, but ships with it off. To enable, set a `VITE_GA_ID` repository
-variable (Settings → Secrets and variables → Actions → Variables) to a GA4
-Measurement ID; leave it unset to track nothing. See `src/lib/analytics.js`.
-
 ## Embedding in WordPress
 
 The tool is embedded in the WordPress page as an `<iframe>`. Its height changes
@@ -129,6 +124,47 @@ The iframe needs `id="homeschool-hub-tool"`:
 
 The `"homeschool-hub:height"` string must match `EMBED_HEIGHT_MESSAGE` in
 `src/lib/embedHeight.js`.
+
+## Usage analytics
+
+The tool counts how it's used, anonymously, by posting each event to a Google
+Form. The form's responses fill a private Google Sheet, one row per event.
+No Google Analytics, no cookies, no visitor identifiers, nothing stored on the
+visitor's device, and no server.
+
+| Column | What it holds |
+|---|---|
+| Timestamp | Added by Google Forms |
+| event | `page_view`, `tab_switch`, `state_view`, or `download` |
+| view | Tab: `enrollment`, `regulation`, or `explorer` |
+| state | State viewed, or the state(s) a download covers (comma-separated for comparisons) |
+| file | Downloaded filename |
+| embedded | `yes` inside the WordPress page, `no` at the tool's own URL |
+
+What the counts mean:
+
+- `page_view` is one page load, not one person. Without identifiers, unique
+  visitors and sessions can't be counted.
+- `state_view` fires when a state is added on Enrollment/Regulation, or picked
+  in State Explorer (State Explorer's default state doesn't count).
+- Filter `embedded = yes` for visits on the WordPress page. `no` is mostly
+  direct links and testing.
+
+**Turning it off:** in the form, turn off **Responses → Accepting responses**.
+Takes effect immediately; no code change.
+
+**Pointing it at a different form** (e.g. on handover): the form URL and the
+five question IDs live in `src/config/analytics.js`. That file explains how to
+find them. The form's five questions are `event`, `view`, and `embedded`
+(dropdowns), and `state` and `file` (short answer). If the form is on a
+Google Workspace account (e.g. a jhu.edu account), turn off
+**Settings → Responses → Restrict to users in [organization]**. Otherwise
+every anonymous submission is refused.
+
+**Local development never sends.** `npm run dev` prints each event to the
+browser console instead, and `npm run preview` (localhost) is skipped too. To
+send real events from your machine for a test, add `VITE_ANALYTICS_FORCE=true`
+to `.env.local`, then remove it afterwards.
 
 ## Updating the data
 
@@ -275,7 +311,7 @@ Notes worth knowing:
     ├── components/ui/               shadcn primitives (Card, Table, Select, Popover, Command, Tooltip)
     ├── config/                      All tunable values: colors, dimensions, state list, regulation list — nothing scattered
     ├── data/                        Loaders + parsers; the only code that touches raw CSV/snapshot shapes
-    ├── lib/                         Small shared helpers (formatting, PNG export, chart math, analytics)
+    ├── lib/                         Small shared helpers (formatting, PNG export, chart math, usage analytics)
     └── styles/index.css             Tailwind import + CSS-first @theme tokens (brand colors, fonts)
 ```
 

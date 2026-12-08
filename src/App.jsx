@@ -37,7 +37,7 @@ import {
 } from "./topics/enrollmentTopic.jsx";
 import { regulationDescriptor, regulationFooter } from "./topics/regulationTopic.jsx";
 import { buildExplorerFooter } from "./topics/stateExplorerTopic.jsx";
-import { STATES } from "./config/states.js";
+import { BY_POSTAL, STATES } from "./config/states.js";
 import { COMPARE_CAP } from "./config/selection.js";
 import { DEFAULT_EXPLORER_STATE } from "./config/stateExplorerCoverage.js";
 import { trackEvent } from "./lib/analytics.js";
@@ -117,11 +117,21 @@ export default function App() {
     trackEvent("tab_switch", { view: id });
   }
 
-  // Shared map / chip selection: toggle the state and log under the active
-  // topic. The map dispatches this additively; the cap lives in the context.
+  // Shared map / chip selection: toggle the state under the active topic. The
+  // map dispatches this additively; the cap lives in the context. Logged only
+  // when the state is actually added, not on removal or at the cap.
   function selectState(name) {
+    const adding =
+      !selectedStates.includes(name) && selectedStates.length < COMPARE_CAP;
     toggleState(name);
-    trackEvent("state_select", { view: activeTab, state: name });
+    if (adding) trackEvent("state_view", { view: activeTab, state: name });
+  }
+
+  // State Explorer's state picker. Logged here rather than on load so the
+  // default state doesn't count as a view on every visit to the tab.
+  function pickExplorerState(postal) {
+    setExplorerState(postal);
+    trackEvent("state_view", { view: "explorer", state: BY_POSTAL[postal]?.name });
   }
 
   // Cross-link target from Enrollment/Regulation's single-state detail card
@@ -129,8 +139,8 @@ export default function App() {
   // state already picked, rather than the default state.
   function goToStateExplorer(postal) {
     setActiveTab("explorer");
-    setExplorerState(postal);
     trackEvent("tab_switch", { view: "explorer" });
+    pickExplorerState(postal);
   }
 
   // The active topic's coloring/labeling rules for the shared map, legend, and
@@ -264,7 +274,7 @@ export default function App() {
             <StateExplorerPanel
               states={explorerStates}
               stateKey={explorerState}
-              onPickState={setExplorerState}
+              onPickState={pickExplorerState}
               selectedRegions={selectedRegions}
               onToggleRegion={toggleRegion}
               onClearRegions={clearRegions}
@@ -345,6 +355,7 @@ export default function App() {
           about={footer.about}
           csvText={footer.csvText}
           downloadFilename={footer.downloadFilename}
+          downloadState={footer.downloadState}
           lastUpdated={footer.lastUpdated}
         />
       )}

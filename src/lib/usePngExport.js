@@ -18,9 +18,17 @@ import { trackEvent } from "./analytics.js";
 // failed fetch or a bad selector can't hang the pending flag forever.
 const RENDER_TIMEOUT_MS = 3000;
 
-export function usePngExport(paintSelector, filename) {
+// `state` (a name or a list of names) is logged with the download; omit for
+// national exports. Read through a ref so a fresh array each render doesn't
+// restart an in-flight export.
+export function usePngExport(paintSelector, filename, state) {
   const exportRef = useRef(null);
+  const stateRef = useRef(state);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    stateRef.current = state;
+  });
 
   useEffect(() => {
     if (!pending) return undefined;
@@ -36,7 +44,7 @@ export function usePngExport(paintSelector, filename) {
       await new Promise((r) => requestAnimationFrame(r));
       if (cancelled || !exportRef.current) return;
       await exportElementAsPng(exportRef.current, filename);
-      trackEvent("download", { file: filename });
+      trackEvent("download", { file: filename, state: stateRef.current });
       if (!cancelled) setPending(false);
     })();
     return () => {

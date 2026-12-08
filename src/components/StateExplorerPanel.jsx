@@ -124,7 +124,7 @@ import { buildColorScale } from "../lib/colorScale.js";
 import { buildStateProjection } from "../lib/geoProjection.js";
 import { buildInteractionProps } from "../lib/mapInteraction.js";
 import { usePngExport } from "../lib/usePngExport.js";
-import { BY_NAME } from "../config/states.js";
+import { BY_NAME, BY_POSTAL } from "../config/states.js";
 import { COMPARE_CAP } from "../config/selection.js";
 import {
   DEMOGRAPHIC_LABELS,
@@ -1064,11 +1064,12 @@ export default function StateExplorerPanel({
   // user might want on their own. Filenames keyed to the state so a batch of
   // downloads across states doesn't overwrite itself.
   const stateSlug = stateKey.toLowerCase();
+  const stateName = BY_POSTAL[stateKey]?.name;
   const {
     exportRef: mapExportRef,
     pending: mapExportPending,
     startExport: startMapExport,
-  } = usePngExport("svg .state-path", `state-explorer-${stateSlug}-map.png`);
+  } = usePngExport("svg .state-path", `state-explorer-${stateSlug}-map.png`, stateName);
   const {
     exportRef: trendExportRef,
     pending: trendExportPending,
@@ -1076,6 +1077,7 @@ export default function StateExplorerPanel({
   } = usePngExport(
     "svg .recharts-line-curve",
     `state-explorer-${stateSlug}-trends.png`,
+    stateName,
   );
   const {
     exportRef: demoExportRef,
@@ -1084,6 +1086,7 @@ export default function StateExplorerPanel({
   } = usePngExport(
     ".demographic-bar-fill",
     `state-explorer-${stateSlug}-${activeDemo ?? "demographics"}.png`,
+    stateName,
   );
 
   return (

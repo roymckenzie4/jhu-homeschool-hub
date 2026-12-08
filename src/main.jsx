@@ -2,11 +2,11 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { SelectionProvider } from './state/selection.jsx';
-import { initAnalytics } from './lib/analytics.js';
+import { trackEvent } from './lib/analytics.js';
 import { startEmbedHeightReporting } from './lib/embedHeight.js';
 import './styles/index.css';
 
-initAnalytics();
+trackEvent('page_view');
 startEmbedHeightReporting();
 
 createRoot(document.getElementById('root')).render(

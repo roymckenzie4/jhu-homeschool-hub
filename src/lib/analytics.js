@@ -1,48 +1,70 @@
 /**
- * Optional Google Analytics 4 (gtag.js) wrapper.
+ * Anonymous usage counts, posted to a Google Form whose responses fill a
+ * private Google Sheet (settings in src/config/analytics.js).
  *
- * Gated entirely on MEASUREMENT_ID: with no ID, init and trackEvent are no-ops,
- * so the site tracks nothing until an ID is set here. gtag is injected at
- * runtime rather than hard-coded in index.html, so toggling analytics on/off is
- * a one-line change in this file.
+ * Events:
+ *   page_view   once per page load
+ *   tab_switch  { view }          a different tab was opened
+ *   state_view  { view, state }   a state was added on Enrollment/Regulation,
+ *                                 or picked in State Explorer
+ *   download    { file, state? }  a CSV or PNG was saved; state is the state(s)
+ *                                 it covers, when it isn't a national download
+ * Every event also carries `embedded` (yes/no): whether the tool was inside a
+ * frame (the WordPress page) or opened at its own URL.
  *
- * The custom events (tab_switch, state_select) exist because the views sit
- * behind a tab toggle, not a router — view usage has to be sent as explicit
- * events. Switching to a hash router would give per-view pageviews for free and
- * these could go away.
+ * Privacy: no cookies, no identifiers, nothing stored on the visitor's device.
+ * Only the fields in ANALYTICS_FIELDS are sent; anything else passed in is
+ * dropped. The request goes out with credentials omitted, so the visitor's own
+ * Google cookies aren't attached. The form adds its own timestamp.
  *
- * Still TODO before production: consent (GDPR) and the WCAG pass.
+ * Sends only from a production build on a real host. `npm run dev` and
+ * `npm run preview` (localhost) never send; dev prints each event to the
+ * console instead. VITE_ANALYTICS_FORCE=true in .env.local overrides this for
+ * a deliberate end-to-end test.
  */
 
-// GA4 Measurement ID, supplied per environment via VITE_GA_ID (local: .env.local,
-// deploy: a GitHub Actions variable). Unset = empty = analytics disabled, so dev
-// and prod can point at different properties or none. Not a secret; the ID ships
-// in the client bundle regardless.
-const MEASUREMENT_ID = import.meta.env.VITE_GA_ID ?? "";
+import { ANALYTICS_FIELDS, ANALYTICS_FORM_URL } from "../config/analytics.js";
+import { isIframed } from "./utils.js";
 
-const isEnabled = () => MEASUREMENT_ID.length > 0;
+const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
 
-// Loads gtag.js and opens a session. Call once at startup; no-op if there's no
-// ID or gtag is already loaded.
-export function initAnalytics() {
-  if (!isEnabled() || window.gtag) return;
+const FORCE_SEND = import.meta.env.VITE_ANALYTICS_FORCE === "true";
 
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
-  document.head.appendChild(script);
-
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () {
-    window.dataLayer.push(arguments);
-  };
-  window.gtag("js", new Date());
-  window.gtag("config", MEASUREMENT_ID);
+function shouldSend() {
+  if (!ANALYTICS_FORM_URL) return false;
+  if (FORCE_SEND) return true;
+  return import.meta.env.PROD && !LOCAL_HOSTNAMES.includes(window.location.hostname);
 }
 
-// Sends a custom event. No-op when analytics is off, so callers don't need to
-// guard the call.
-export function trackEvent(name, params = {}) {
-  if (!isEnabled() || !window.gtag) return;
-  window.gtag("event", name, params);
+// Lists (e.g. the states in a comparison) go in one cell, comma-separated.
+function formatValue(value) {
+  return Array.isArray(value) ? value.join(", ") : String(value);
+}
+
+// Logs one event. Fire-and-forget: the form's response is unreadable
+// cross-origin, and a failed send is dropped silently, so callers never need
+// to guard or await it.
+export function trackEvent(name, props = {}) {
+  const row = { ...props, event: name, embedded: isIframed() ? "yes" : "no" };
+
+  if (!shouldSend()) {
+    if (import.meta.env.DEV) console.debug("[analytics]", row);
+    return;
+  }
+
+  const body = new URLSearchParams();
+  for (const [field, entryId] of Object.entries(ANALYTICS_FIELDS)) {
+    const value = row[field];
+    if (entryId && value != null && value !== "") body.append(entryId, formatValue(value));
+  }
+
+  // no-cors: Google Forms sends no CORS headers; the post still goes through.
+  // keepalive: the request survives the page being closed or navigated away.
+  fetch(ANALYTICS_FORM_URL, {
+    method: "POST",
+    mode: "no-cors",
+    credentials: "omit",
+    keepalive: true,
+    body,
+  }).catch(() => {});
 }

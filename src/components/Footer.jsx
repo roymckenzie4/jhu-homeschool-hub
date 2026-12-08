@@ -27,11 +27,13 @@ import { trackEvent } from '../lib/analytics.js';
  *                                 click (for CSVs built from the selection).
  *                                 null leaves the download link out.
  *   - downloadFilename string     suggested filename for the download.
+ *   - downloadState    string     state the CSV covers, logged with the
+ *                                 download; omitted for national CSVs.
  *   - lastUpdated      string     formatted date the active topic's snapshot
  *                                 was last fetched (see enrollmentTopic.jsx,
  *                                 regulationTopic.jsx, stateExplorerTopic.jsx).
  */
-export default function Footer({ about, csvText, downloadFilename, lastUpdated }) {
+export default function Footer({ about, csvText, downloadFilename, downloadState, lastUpdated }) {
   return (
     <footer className="mt-3 border-t border-sable/10 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -45,7 +47,7 @@ export default function Footer({ about, csvText, downloadFilename, lastUpdated }
                 const text = typeof csvText === 'function' ? csvText() : csvText;
                 downloadCsv(text, downloadFilename);
                 // Filename differs per view, so it identifies which dataset went out.
-                trackEvent("download", { file: downloadFilename });
+                trackEvent("download", { file: downloadFilename, state: downloadState });
               }}
               className="font-sans text-xs text-sable/70 underline decoration-dashed decoration-sable/30 underline-offset-4 hover:text-sable hover:decoration-sable/60"
             >

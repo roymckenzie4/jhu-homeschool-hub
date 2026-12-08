@@ -43,6 +43,7 @@ export default function RegulationTableDownloadButton({
   const { exportRef, pending, startExport } = usePngExport(
     "table tbody tr",
     filename,
+    selectedStates,
   );
 
   return (
