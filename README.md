@@ -137,9 +137,10 @@ real source at build time (the source of truth when present), and a
 **bundled CSV** kept as a fallback. A loader module (`enrollmentLoader.js` /
 `regulationLoader.js`) prefers the snapshot and falls back to the CSV, so the
 site can't break if a snapshot is ever missing or malformed. The CSV also
-backs each footer's "Download data (CSV)" button. For **Enrollment**, the
-fetch script rewrites that CSV from the same workbook tab as the snapshot, so
-the download always matches what the tool shows.
+backs each footer's "Download data (CSV)" button. For **Enrollment** and
+**Regulation**, the fetch script rewrites that CSV from the same source rows
+as the snapshot (and refuses to write either file if they'd disagree), so the
+download always matches what the tool shows.
 
 **The snapshots refresh automatically — most of the time, nobody needs to
 touch this repo when JHU updates their source.** Every push to `main`, plus a
@@ -203,8 +204,8 @@ Then commit the updated JSON. Things to know:
   `npm run refresh-data` and the weekly refresh.
 
 **To update the bundled CSV fallback** (only matters if the live source is
-ever unreachable for an extended time; the enrollment CSV is already
-rewritten by every enrollment fetch): replace
+ever unreachable for an extended time; both CSVs are already rewritten by
+every successful fetch): replace
 `homeschool-hub-state-summary-data.csv` (enrollment) or
 `homeschool-hub-policy-data.csv` (regulation) at the repo root, keeping the
 exact published format — enrollment is **wide** (one column per state, one

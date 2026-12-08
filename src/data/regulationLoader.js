@@ -10,8 +10,9 @@
  *
  * The bundled CSV stays as a fallback: if the snapshot is ever missing or
  * malformed, the app renders the CSV's booleans (with placeholder source links)
- * rather than breaking. The CSV also still backs the "Download data (CSV)"
- * affordance, which serves the published source verbatim.
+ * rather than breaking. The CSV also backs the "Download data (CSV)"
+ * affordance; the fetch script rewrites it from the same Heat Map rows as the
+ * snapshot, so the two always match.
  */
 
 import csvText from "../../homeschool-hub-policy-data.csv?raw";
@@ -19,8 +20,7 @@ import snapshot from "./policy-snapshot.json";
 import { parseRegulationCsv } from "./parseRegulationCsv.js";
 import { hasUsableByState } from "./snapshotGuard.js";
 
-// Raw CSV text, exposed for the view's "Download data (CSV)" affordance so the
-// download serves exactly the bundled source.
+// Raw CSV text, exposed for the view's "Download data (CSV)" affordance.
 export const regulationCsvText = csvText;
 
 // A snapshot is usable only if it has a non-empty byState map (shared check)
