@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T19:44:55.629Z",
+  "generatedAt": "2026-12-10T18:22:52.782Z",
   "year": 2023,
   "sectors": [
     "homeschool",
@@ -55,6 +55,12 @@
       "charter": 5.880129640653495,
       "private": 17.806691801079076,
       "public": 74.10966540994605
+    },
+    "Kentucky": {
+      "homeschool": 5.310035896077528,
+      "charter": 0,
+      "private": 8.894293815462062,
+      "public": 85.79567028846041
     },
     "Louisiana": {
       "homeschool": 2.0475540802159844,
