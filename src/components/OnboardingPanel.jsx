@@ -53,16 +53,19 @@ export default function OnboardingPanel({
 }) {
   return (
     <div className="flex h-full min-h-full flex-col justify-center gap-6 py-2 lg:flex-row lg:items-stretch lg:gap-10">
-      {/* Context — reads first (left on lg, top on mobile). */}
-      <div className="lg:w-[45%]">
+      {/* Context — reads first (left on lg, top on mobile). Wider than the
+          how-to column: the About copy is the longer of the two. */}
+      <div className="lg:w-[55%]">
         <p className="font-sans text-[11px] font-semibold uppercase tracking-widest text-heritage">
           About this tool
         </p>
-        <p className="mt-2.5 max-w-prose font-sans text-[15px] leading-relaxed text-sable">
-          Homeschooling has grown sharply over the past decade, but no single
-          national source tracks it — states report enrollment and regulate
-          homeschooling differently, and many don&rsquo;t report at all. This
-          tool gathers the available state-by-state picture into one place.
+        <p className="mt-2.5 font-sans text-[15px] leading-relaxed text-sable">
+          The most comprehensive homeschooling data available — now in one
+          place. This interactive dashboard provides state, county, and
+          district-level data on homeschool participation, trends, and policy.
+          Explore decades of data, compare states side by side, and create and
+          download customizable charts and figures. Developed by the Johns
+          Hopkins Homeschool Research Lab.
         </p>
         {suggestions.length > 0 && (
           // Spacing alone sets the names apart. The names stay together, so a
