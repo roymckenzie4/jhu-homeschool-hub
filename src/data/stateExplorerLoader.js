@@ -19,12 +19,21 @@ import {
 import snapshot from "./state-explorer-snapshot.json";
 import { regulationByState } from "./regulationLoader.js";
 import { BY_POSTAL } from "../config/states.js";
+import { REGION_NAME_SOURCE } from "../config/stateExplorerCoverage.js";
+
+// Each region's on-screen name, per REGION_NAME_SOURCE. `name` stays the key.
+function withDisplayNames(regions) {
+  return regions?.map((r) => ({
+    ...r,
+    displayName: REGION_NAME_SOURCE === "jhu" ? r.label ?? r.name : r.name,
+  }));
+}
 
 export const EXPLORER_STATES = Object.fromEntries(
   [...new Set([...Object.keys(HAND_ENTERED), ...Object.keys(snapshot.states)])].map((code) => {
     const base = snapshot.states[code] ?? HAND_ENTERED[code];
     const context = regulationByState[BY_POSTAL[code]?.name]?.context ?? null;
-    return [code, { ...base, context }];
+    return [code, { ...base, regions: withDisplayNames(base.regions), context }];
   }),
 );
 

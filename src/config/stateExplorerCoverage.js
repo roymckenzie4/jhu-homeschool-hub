@@ -66,6 +66,16 @@ export const DEMOGRAPHIC_LABELS = {
   compliance: "Compliance",
 };
 
+// Which name State Explorer shows for each county/district/town:
+//   "census" — the Census boundary file's name (the map's own name for the
+//              shape; always present)
+//   "jhu"    — JHU's workbook spelling, where it maps cleanly to one shape
+//              (see jhuLabel in scripts/build-state-explorer-snapshot.mjs);
+//              falls back to the Census name everywhere else
+// Display only: selection, map matching, and colors key off the Census name
+// either way.
+export const REGION_NAME_SOURCE = "jhu";
+
 // Earliest school year (start year) State Explorer adds on subgroup data
 // alone, when a year has no county/district counts. Matches where the
 // Enrollment series starts; earlier subgroup-only years stay out.

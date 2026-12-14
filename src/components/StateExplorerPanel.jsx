@@ -270,6 +270,14 @@ function RegionMap({
     return map;
   }, [regions]);
 
+  // On-screen name per feature (REGION_NAME_SOURCE), for the accessible name
+  // and hover title only.
+  const displayByLower = useMemo(() => {
+    const map = new Map();
+    for (const r of regions) map.set(r.name.toLowerCase(), r.displayName ?? r.name);
+    return map;
+  }, [regions]);
+
   const geo = useMemo(() => {
     if (!topo) return null;
     const objectName = Object.keys(topo.objects)[0];
@@ -311,12 +319,13 @@ function RegionMap({
       return {
         feature: f,
         name: regionByLower.get(lower) ?? f.properties?.name,
+        displayName: displayByLower.get(lower) ?? f.properties?.name,
         value: valueByName.get(lower) ?? null,
         code: codeByName.get(lower) ?? null,
         d: path(f),
       };
     });
-  }, [geo, projected, regionByLower, valueByName, codeByName]);
+  }, [geo, projected, regionByLower, displayByLower, valueByName, codeByName]);
 
   if (!geo || !projected) {
     return (
@@ -355,7 +364,7 @@ function RegionMap({
           the single overlay rect below instead, and index.css's
           .region-dim-overlay comment for why. */}
       <g>
-        {resolvedFeatures.map(({ feature: f, name, value, code, d }, i) => {
+        {resolvedFeatures.map(({ feature: f, name, displayName, value, code, d }, i) => {
           const isSelected = selectedRegions.includes(name);
           const className = `state-path state-path--clickable${
             isSelected ? " state-path--selected" : ""
@@ -376,11 +385,12 @@ function RegionMap({
                 isSelected,
                 isInteractive: () => true,
                 onSelect: onToggleRegion,
-                ariaLabelForState: () => (valueLabel ? `${name}: ${valueLabel}` : name),
+                ariaLabelForState: () =>
+                  valueLabel ? `${displayName}: ${valueLabel}` : displayName,
               })}
             >
               <title>
-                {f.properties?.name}
+                {displayName}
                 {valueLabel ? `: ${valueLabel}` : ""}
               </title>
             </path>
@@ -697,10 +707,10 @@ function RegionTable({ regions, unitLabel, height, selectedRegions = [], onToggl
                   type="button"
                   onClick={() => onToggleRegion(r.name)}
                   aria-pressed={isSelected}
-                  title={r.name}
+                  title={r.displayName ?? r.name}
                   className="block w-full truncate text-left decoration-sable/40 underline-offset-2 hover:underline"
                 >
-                  {r.name}
+                  {r.displayName ?? r.name}
                 </button>
               </TableCell>
               <TableCell className="px-3 py-1.5 text-right tabular-nums text-sable">
@@ -799,7 +809,16 @@ function DataPlaceholder({ height, children }) {
 // "who's selected" display would be redundant. Always rendered (not gated on
 // any selection existing) so it's reachable before a first click, same
 // reasoning as the national map's always-visible "+ select state".
-function RegionAddControl({ selectedCount, availableItems, valueByName, onAdd, onClear, itemNounSingular, itemNounPlural }) {
+function RegionAddControl({
+  selectedCount,
+  availableItems,
+  valueByName,
+  labelFor,
+  onAdd,
+  onClear,
+  itemNounSingular,
+  itemNounPlural,
+}) {
   const atCap = selectedCount >= COMPARE_CAP;
   return (
     <div className="flex items-center gap-3">
@@ -821,8 +840,8 @@ function RegionAddControl({ selectedCount, availableItems, valueByName, onAdd, o
                 {availableItems.map((name) => {
                   const entry = valueByName.get(name);
                   return (
-                    <CommandItem key={name} value={name} onSelect={() => onAdd(name)}>
-                      <span className="flex-1">{name}</span>
+                    <CommandItem key={name} value={labelFor(name)} onSelect={() => onAdd(name)}>
+                      <span className="flex-1">{labelFor(name)}</span>
                       <span className="font-sans text-xs tabular-nums text-sable/70">
                         {entry?.value != null
                           ? formatNumber(entry.value)
@@ -933,6 +952,7 @@ export default function StateExplorerPanel({
     () =>
       state.regions?.map((r) => ({
         name: r.name,
+        displayName: r.displayName ?? r.name,
         value: valueForYear(r, activeYear),
         // Verbatim suppression code (e.g. "<10") for a region JHU reported
         // but masked — null for a real number and for a plain unmatched gap
@@ -990,11 +1010,17 @@ export default function StateExplorerPanel({
   const availableRegionNames = useMemo(
     () =>
       (regionsForDisplay ?? [])
-        .map((r) => r.name)
-        .filter((name) => !selectedRegions.includes(name))
-        .sort((a, b) => a.localeCompare(b)),
+        .filter((r) => !selectedRegions.includes(r.name))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName))
+        .map((r) => r.name),
     [regionsForDisplay, selectedRegions],
   );
+  // Region key -> on-screen name (REGION_NAME_SOURCE), for the add control,
+  // trend legend, and trend PNG.
+  const regionLabelFor = useMemo(() => {
+    const map = new Map((state.regions ?? []).map((r) => [r.name, r.displayName ?? r.name]));
+    return (name) => map.get(name) ?? name;
+  }, [state.regions]);
   const valueByRegionName = useMemo(
     () => new Map((regionsForDisplay ?? []).map((r) => [r.name, { value: r.value, code: r.code }])),
     [regionsForDisplay],
@@ -1174,6 +1200,7 @@ export default function StateExplorerPanel({
                 selectedCount={selectedRegions.length}
                 availableItems={availableRegionNames}
                 valueByName={valueByRegionName}
+                labelFor={regionLabelFor}
                 onAdd={onToggleRegion}
                 onClear={onClearRegions}
                 itemNounSingular={state.geoUnit ?? "region"}
@@ -1222,7 +1249,7 @@ export default function StateExplorerPanel({
                 highlighted={highlightedRegion}
                 onHover={setHoveredRegion}
                 onTogglePin={toggleRegionPin}
-                labelForItem={shortRegionLabel}
+                labelForItem={(name) => shortRegionLabel(regionLabelFor(name))}
               />
             ) : (
               /* Category pills sit in the heading row, trailing — same spot
@@ -1355,7 +1382,7 @@ export default function StateExplorerPanel({
                         className="inline-block h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: colorForRegion(name) }}
                       />
-                      {shortRegionLabel(name)}
+                      {shortRegionLabel(regionLabelFor(name))}
                     </span>
                   ))}
                 </div>

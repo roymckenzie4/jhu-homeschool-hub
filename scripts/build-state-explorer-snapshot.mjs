@@ -1424,6 +1424,39 @@ export function parseCount(raw, { starredCounts = false } = {}) {
 // (consolidations, renames, early-year spelling) to union the whole history
 // without padding the table with dead entries. Each current region still
 // carries its real multi-year `values` wherever history exists.
+// JHU's workbook name for a region, shown instead of the Census name when
+// REGION_NAME_SOURCE is "jhu" (src/config/stateExplorerCoverage.js). Null —
+// keep the Census name — wherever the workbook name can't stand in for the
+// shape cleanly:
+//   - several workbook names feed the shape in its latest year (NYC's 32
+//     districts, a county summed from districts);
+//   - ALL-CAPS names (NY's older naming convention);
+//   - known typos (TYPO_FIXES keys, e.g. MD "Worchester");
+//   - truncations, where the Census name's key extends the workbook's
+//     (NE "Hamilto", WI's fixed-width column);
+//   - names that differ from the Census name only in case or punctuation
+//     (ND "Mckenzie", AR "St Francis", MT "Lewis & Clark"): the Census
+//     spelling is the cleaner form of the same name.
+// Leading county-code prefixes ("12 Dade") and MA's "(non-op)" status tag
+// are stripped first.
+function jhuLabel(raws, censusName, typoNames) {
+  if (!raws || raws.size !== 1) return null;
+  const raw = [...raws][0]
+    .replace(/^\d+\s+/, "")
+    .replace(/\s*\(non-op\)\s*$/i, "")
+    .trim();
+  const bare = (n) => n.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+  if (!raw || bare(raw) === bare(censusName)) return null;
+  if (/[A-Z]/.test(raw) && raw === raw.toUpperCase()) return null;
+  if (typoNames?.has(raw)) return null;
+  for (const norm of [countyNormKey, districtNormKey]) {
+    const r = norm(raw);
+    const c = norm(censusName);
+    if (r !== c && c.startsWith(r)) return null;
+  }
+  return raw;
+}
+
 export function shapeState({
   rows,
   nameField,
@@ -1435,6 +1468,7 @@ export function shapeState({
   excludeYears,
   starredCounts,
   demographics,
+  typoNames,
 }) {
   const parse = (raw) => parseCount(raw, { starredCounts });
   const rowsByYear = new Map(); // every dated row, keyed by raw sy_fall — also feeds demographics below
@@ -1512,7 +1546,7 @@ export function shapeState({
     if (validNames && !validNames.has(name)) continue;
 
     (matchedNamesByYear.get(year) ?? matchedNamesByYear.set(year, new Set()).get(year)).add(name);
-    normalized.push({ year, name, value: parsed.value, code: parsed.code });
+    normalized.push({ year, name, raw: raw.trim(), value: parsed.value, code: parsed.code });
   }
 
   // Normally the most recent year. `pinnedYear` overrides this for a state
@@ -1569,8 +1603,21 @@ export function shapeState({
     if (entry.values[label] == null && entry.codes[label] == null) entry.codes[label] = code;
   }
 
+  // JHU's own spelling for each region, where it's safe to show (see
+  // jhuLabel). Read from the region's most recent year with a row, so a
+  // rename or merger resolves to the current workbook name.
+  const rawsByName = new Map(); // name -> { year, raws }
+  for (const { year, name, raw } of normalized) {
+    const seen = rawsByName.get(name);
+    if (!seen || year > seen.year) rawsByName.set(name, { year, raws: new Set([raw]) });
+    else if (year === seen.year) seen.raws.add(raw);
+  }
+
   const regions = [...regionsByName.entries()]
-    .map(([name, { values, codes }]) => ({ name, values, codes }))
+    .map(([name, { values, codes }]) => {
+      const label = jhuLabel(rawsByName.get(name)?.raws, name, typoNames);
+      return { name, ...(label ? { label } : {}), values, codes };
+    })
     .sort((a, b) => (b.values[latestLabel] ?? 0) - (a.values[latestLabel] ?? 0));
 
   // Demographics prefer the state's own blank-geography ("statewide") rows
@@ -1652,6 +1699,7 @@ function buildMapMatched(rows, code, cfg) {
     excludeNames: cfg.excludeNames,
     starredCounts: cfg.starredCounts,
     demographics: cfg.demographics,
+    typoNames: new Set(Object.keys(TYPO_FIXES[code] ?? {})),
   });
   const reportingByYear = Object.fromEntries(
     Object.entries(shaped.reportingCountByYear).map(([yr, n]) => [yr, `${n} of ${validNames.size}`]),

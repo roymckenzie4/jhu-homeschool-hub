@@ -41,7 +41,7 @@ function regionCsvText(state) {
     for (const year of years) {
       const students = region.values?.[year] ?? region.codes?.[year] ?? null;
       if (students == null) continue;
-      rows.push([year, region.name, students]);
+      rows.push([year, region.displayName ?? region.name, students]);
     }
   }
   rows.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
