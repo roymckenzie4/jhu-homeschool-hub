@@ -57,7 +57,7 @@ import DownloadPngButton from "./DownloadPngButton.jsx";
 // Regulation view's Homeschooled column). byYear aggregates are derived here.
 const byYear = deriveByYear(byState);
 
-// Number of "Start with" states suggested in the onboarding panel.
+// Number of states in the onboarding panel's "Highest enrollment" column.
 const SUGGESTED_STATES_COUNT = 3;
 
 export default function EnrollmentPanel({ activeYear, onExploreState }) {
@@ -125,12 +125,10 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
   const togglePin = (name) =>
     setPinnedState((prev) => (prev === name ? null : name));
 
-  // Onboarding suggestions: the highest reported counts for the active year.
+  // Onboarding suggestions: the highest reported counts for the active year,
+  // as [{ name, value }].
   const suggestedStates = useMemo(
-    () =>
-      topStatesForYear(byState, activeYear, SUGGESTED_STATES_COUNT).map(
-        (s) => s.name,
-      ),
+    () => topStatesForYear(byState, activeYear, SUGGESTED_STATES_COUNT),
     [activeYear],
   );
 
@@ -270,7 +268,7 @@ export default function EnrollmentPanel({ activeYear, onExploreState }) {
         {count === 0 ? (
           <OnboardingPanel
             suggestions={suggestedStates}
-            suggestionsLabel={`Highest homeschool enrollment, ${schoolYearLabel(activeYear)}:`}
+            suggestionsYear={schoolYearLabel(activeYear)}
             onSuggest={toggleState}
           />
         ) : (
