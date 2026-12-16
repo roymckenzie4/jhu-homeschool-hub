@@ -1193,12 +1193,39 @@ const GRADE_UNGRADED = {
 
 // Buckets into Elementary/Middle/High when the fine columns exist, else
 // falls back to a state's own coarse spans — never invents a split the data
-// doesn't support.
-function extractGradeDemographics(rows) {
+// doesn't support. Ungraded buckets ride along. Null when fewer than two
+// levels exist. Shared by the grade bars and the headline fallback below, so
+// both count the same columns.
+function gradeBuckets(rows) {
   const fine = sumBuckets(rows, GRADE_FINE);
   const levels = fine.length >= 2 ? fine : sumBuckets(rows, GRADE_COARSE);
   if (levels.length < 2) return null;
-  return toPct([...levels, ...sumBuckets(rows, GRADE_UNGRADED)]);
+  return [...levels, ...sumBuckets(rows, GRADE_UNGRADED)];
+}
+
+function extractGradeDemographics(rows) {
+  const buckets = gradeBuckets(rows);
+  return buckets && toPct(buckets);
+}
+
+// Headline total for a year whose statewide row carries no total (or 0),
+// from that row's own student-count subgroups:
+//   1. grade counts summed (WI 1984–2006: equals Enrollment exactly 1999–2006)
+//   2. single_family + multi_family (NE's statewide rows: equals Enrollment
+//      exactly 1999–2022; Genny confirmed the same columns count students
+//      in DE)
+// family_count counts families, not students, so it never stands in. Takes
+// the first statewide row that yields a positive count; null when none does.
+function subgroupHeadlineTotal(statewideRows) {
+  for (const row of statewideRows) {
+    const grades = gradeBuckets([row]);
+    const gradeSum = grades?.reduce((sum, b) => sum + b.total, 0);
+    if (gradeSum > 0) return gradeSum;
+    const family = sumBuckets([row], { s: ["single_family"], m: ["multi_family"] });
+    const familySum = family.reduce((sum, b) => sum + b.total, 0);
+    if (familySum > 0) return familySum;
+  }
+  return null;
 }
 
 // Single-year ages bracket by school level. Edges follow the workbook's own
@@ -1511,6 +1538,14 @@ export function shapeState({
       if (raw && raw.trim() && parsed?.value != null) sum += parsed.value;
     }
     yearTotals.set(year, sum);
+  }
+  // A year that still comes out 0 (no total cell, no region rows) takes its
+  // headline from the statewide row's subgroup counts, where they cover
+  // every student (see subgroupHeadlineTotal).
+  for (const [year, total] of yearTotals) {
+    if (total !== 0) continue;
+    const fallback = subgroupHeadlineTotal(rowsByYear.get(year).filter(isGrandTotalRow));
+    if (fallback != null) yearTotals.set(year, fallback);
   }
 
   // Unique matched NAMES per year, not raw matched ROWS — a county can have

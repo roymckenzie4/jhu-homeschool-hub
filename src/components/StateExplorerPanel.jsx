@@ -126,11 +126,7 @@ import { buildInteractionProps } from "../lib/mapInteraction.js";
 import { usePngExport } from "../lib/usePngExport.js";
 import { BY_NAME, BY_POSTAL } from "../config/states.js";
 import { COMPARE_CAP } from "../config/selection.js";
-import {
-  DEMOGRAPHIC_LABELS,
-  GEO_FILE_BY_STATE,
-  SUBGROUP_ONLY_FIRST_YEAR,
-} from "../config/stateExplorerCoverage.js";
+import { DEMOGRAPHIC_LABELS, GEO_FILE_BY_STATE } from "../config/stateExplorerCoverage.js";
 import MapLegend from "./MapLegend.jsx";
 import MapHoverGlow from "./MapHoverGlow.jsx";
 import { NoDataPattern } from "./NoDataPattern.jsx";
@@ -900,17 +896,17 @@ export default function StateExplorerPanel({
     return years;
   }, [state.regions]);
 
-  // Every year with county/district data, plus every year from
-  // SUBGROUP_ONLY_FIRST_YEAR on with subgroup data and a real headline total
-  // (e.g. Hawaii's grade/gender years with no district counts), plus
-  // state.year itself (covers the no-regions case, e.g. Delaware). A total
-  // of 0 never shows as a "0 students" year. Self-heals on state switch — a
-  // state that doesn't have the previously-picked year falls back to its own
-  // latest year rather than erroring.
+  // Every year with county/district data, plus every year with subgroup data
+  // and a real headline total (e.g. Hawaii's grade/gender years with no
+  // district counts, Wisconsin's 1984–2006 grade counts), plus state.year
+  // itself (covers the no-regions case, e.g. Delaware). Not limited to
+  // Enrollment's 1999-on range: State Explorer shows every year the workbook
+  // has. A total of 0 never shows as a "0 students" year. Self-heals on state
+  // switch — a state that doesn't have the previously-picked year falls back
+  // to its own latest year rather than erroring.
   const availableYears = useMemo(() => {
     const years = new Set([state.year, ...geoYears]);
     for (const [y, demo] of Object.entries(state.demographicsByYear ?? {})) {
-      if (parseInt(y, 10) < SUBGROUP_ONLY_FIRST_YEAR) continue;
       const total =
         enrollmentByState[state.name]?.[parseInt(y, 10)] ?? state.totalsByYear?.[y];
       if (Object.keys(demo).length > 0 && total > 0) years.add(y);

@@ -75,8 +75,3 @@ export const DEMOGRAPHIC_LABELS = {
 // Display only: selection, map matching, and colors key off the Census name
 // either way.
 export const REGION_NAME_SOURCE = "jhu";
-
-// Earliest school year (start year) State Explorer adds on subgroup data
-// alone, when a year has no county/district counts. Matches where the
-// Enrollment series starts; earlier subgroup-only years stay out.
-export const SUBGROUP_ONLY_FIRST_YEAR = 1999;
